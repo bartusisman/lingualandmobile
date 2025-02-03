@@ -3,7 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ChatbotService {
   final Dio _dio = Dio(BaseOptions(
-    baseUrl: 'http://10.0.2.2:8000',
+    baseUrl: 'https://lingualandbackend-development.up.railway.app',
     followRedirects: true, // Ensures session continuity
     headers: {"Content-Type": "application/json"},
   ));
