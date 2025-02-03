@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:lingualandfrontend/screens/mainscreen/self_learning_tab.dart';
 import 'home_tab.dart';
 import 'chatbot_tab.dart';
 import 'games_tab.dart';
-import 'map_tab.dart';
+import 'self_learning_tab.dart';
 
 class MainPage extends StatefulWidget {
   @override
@@ -13,17 +14,15 @@ class _MainPageState extends State<MainPage> {
   int _selectedIndex = 0;
 
   final List<Widget> _pages = [
-    HomeTab(),
-    ChatbotTab(),  // Chat history will now persist!
+    HomeTab(), // Chat history will now persist!
     GamesTab(),
-    MapTab(),
+    SelfLearningTab(),
   ];
 
   final List<String> _titles = [
     "Home",
-    "Chatbot",
     "Games",
-    "Map",
+    "Self Learning",
   ];
 
   void _onItemTapped(int index) {
@@ -47,9 +46,8 @@ class _MainPageState extends State<MainPage> {
         type: BottomNavigationBarType.fixed,
         items: [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
-          BottomNavigationBarItem(icon: Icon(Icons.chat), label: "Chatbot"),
           BottomNavigationBarItem(icon: Icon(Icons.videogame_asset), label: "Games"),
-          BottomNavigationBarItem(icon: Icon(Icons.map), label: "Map"),
+          BottomNavigationBarItem(icon: Icon(Icons.book), label: "Self Learning"),
         ],
         currentIndex: _selectedIndex,
         selectedItemColor: Colors.deepPurple,
