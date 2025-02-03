@@ -14,9 +14,16 @@ class _MainPageState extends State<MainPage> {
 
   final List<Widget> _pages = [
     HomeTab(),
-    ChatbotTab(),
+    ChatbotTab(),  // Chat history will now persist!
     GamesTab(),
     MapTab(),
+  ];
+
+  final List<String> _titles = [
+    "Home",
+    "Chatbot",
+    "Games",
+    "Map",
   ];
 
   void _onItemTapped(int index) {
@@ -29,10 +36,13 @@ class _MainPageState extends State<MainPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("Main Page"),
+        title: Text(_titles[_selectedIndex]), // Update title dynamically
         backgroundColor: Colors.deepPurple,
       ),
-      body: _pages[_selectedIndex], // Shows selected tab content
+      body: IndexedStack(
+        index: _selectedIndex, // Keeps state of each tab
+        children: _pages,
+      ),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         items: [

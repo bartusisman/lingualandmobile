@@ -2,7 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthService {
-  final Dio _dio = Dio(BaseOptions(baseUrl: 'https://lingualandbackend-development.up.railway.app/auth'));  // this ia an attribute of the class
+  final Dio _dio = Dio(BaseOptions(baseUrl: 'http://10.0.2.2:8000/auth'));  // this ia an attribute of the class
 
   Future<Response> registerUser(String username, int age, String parentEmail, String password) async {
     try {
