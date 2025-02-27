@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 class MapTab extends StatelessWidget {
+  const MapTab({Key? key}) : super(key: key);
+
   @override
   Widget build(BuildContext context) {
-    return Center(
+    return const Center(
       child: Text(
-        "Map Page",
-        style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+        'Map Tab',
+        style: TextStyle(fontSize: 24),
       ),
     );
   }
