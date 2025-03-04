@@ -10,7 +10,9 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> {
   String moduleName = "Loading...";
-  final UserService _userService = UserService(); // Create an instance of UserService
+  int userScore = 0;
+  final UserService _userService =
+      UserService(); // Create an instance of UserService
 
   @override
   void initState() {
@@ -19,9 +21,12 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Future<void> fetchModuleName() async {
-    String? module = await _userService.getCurrentModule(); // Use the UserService instance
+    String? module =
+        await _userService.getCurrentModule(); // Use the UserService instance
+    int? score = await _userService.getUserPoints();
     setState(() {
       moduleName = module ?? "Error loading module";
+      userScore = score ?? 0;
     });
   }
 
@@ -37,7 +42,13 @@ class _HomeTabState extends State<HomeTab> {
           ),
           const SizedBox(height: 10),
           Text(
-            moduleName, // Dynamically updates module name
+            "Current Module: $moduleName", // Dynamically updates module name
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w300),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            "Current Score: $userScore",
+            // Dynamically updates module name
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w300),
           ),
         ],

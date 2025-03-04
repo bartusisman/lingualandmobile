@@ -25,7 +25,7 @@ class _ChatbotTabState extends State<ChatbotTab> {
       _messages.add(
         ChatMessage(
           text:
-              "Hello! I'm your language learning assistant. How can I help you today?",
+          "Hello! I'm your language learning assistant. How can I help you today?",
           isUser: false,
         ),
       );
@@ -147,21 +147,31 @@ class _ChatbotTabState extends State<ChatbotTab> {
                 Expanded(
                   child: TextField(
                     controller: _messageController,
-                    decoration: const InputDecoration(
+                    maxLength: 300,
+                    decoration: InputDecoration(
                       hintText: 'Type a message...',
                       border: InputBorder.none,
-                      contentPadding: EdgeInsets.all(16),
+                      contentPadding: const EdgeInsets.all(16),
+                      // Custom counter to show remaining characters.
+                      counter: Builder(
+                        builder: (BuildContext context) {
+                          final currentLength = _messageController.text.length;
+                          final remaining = 300 - currentLength;
+                          return Text('$remaining characters left');
+                        },
+                      ),
                     ),
+                    onChanged: (_) => setState(() {}), // Update counter display
                     onSubmitted: (_) => _sendMessage(),
                   ),
                 ),
                 IconButton(
                   icon: _isLoading
                       ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
                       : const Icon(Icons.send),
                   onPressed: _isLoading ? null : _sendMessage,
                   color: Theme.of(context).primaryColor,
