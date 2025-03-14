@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:simple_usa_map/simple_usa_map.dart';
-import '../../services/map_service.dart';
+import '../../../services/map_service.dart';
 
 class MapTab extends StatefulWidget {
   const MapTab({Key? key}) : super(key: key);
@@ -54,15 +53,25 @@ class _MapTabState extends State<MapTab> {
                 ) // Hata mesajı
               : Column(
                   children: [
+                    const SizedBox(height: 10),
+                    const Text(
+                      "Unlocked States",
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    ),
                     Expanded(
-                      child: USAInteractiveMap(
-                        onStateTap: (state) {
-                          setState(() {
-                            _selectedState = state;
-                          });
-                          print("Selected State: $state"); // Debug için
+                      child: ListView.builder(
+                        itemCount: unlockedStates.length,
+                        itemBuilder: (context, index) {
+                          return ListTile(
+                            title: Text(unlockedStates[index]),
+                            onTap: () {
+                              setState(() {
+                                _selectedState = unlockedStates[index];
+                              });
+                              print("Selected State: ${unlockedStates[index]}");
+                            },
+                          );
                         },
-                        activeStates: unlockedStates, // Backend'den gelen eyaletler
                       ),
                     ),
                     Text(

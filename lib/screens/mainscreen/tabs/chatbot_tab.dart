@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../services/chatbot_service.dart';
+import 'package:lottie/lottie.dart';
 
 class ChatbotTab extends StatefulWidget {
   const ChatbotTab({Key? key}) : super(key: key);
@@ -24,8 +25,7 @@ class _ChatbotTabState extends State<ChatbotTab> {
     setState(() {
       _messages.add(
         ChatMessage(
-          text:
-          "Hello! I'm your language learning assistant. How can I help you today?",
+          text: "Hello! I'm your language learning assistant. How can I help you today?",
           isUser: false,
         ),
       );
@@ -42,42 +42,30 @@ class _ChatbotTabState extends State<ChatbotTab> {
     final message = _messageController.text.trim();
     if (message.isEmpty) return;
 
-    // Add user message to the chat
     setState(() {
-      _messages.add(
-        ChatMessage(
-          text: message,
-          isUser: true,
-        ),
-      );
+      _messages.add(ChatMessage(text: message, isUser: true));
       _isLoading = true;
     });
 
     _messageController.clear();
 
     try {
-      // Get response from the chatbot service
       final response = await _chatbotService.sendMessage(message);
 
       setState(() {
         _isLoading = false;
-        _messages.add(
-          ChatMessage(
-            text: response ??
-                "Sorry, I couldn't process your request. Please try again.",
-            isUser: false,
-          ),
-        );
+        _messages.add(ChatMessage(
+          text: response ?? "Sorry, I couldn't process your request. Please try again.",
+          isUser: false,
+        ));
       });
     } catch (e) {
       setState(() {
         _isLoading = false;
-        _messages.add(
-          ChatMessage(
-            text: "Sorry, an error occurred. Please try again later.",
-            isUser: false,
-          ),
-        );
+        _messages.add(ChatMessage(
+          text: "Sorry, an error occurred. Please try again later.",
+          isUser: false,
+        ));
       });
     }
   }
@@ -107,8 +95,12 @@ class _ChatbotTabState extends State<ChatbotTab> {
           Padding(
             padding: const EdgeInsets.all(8.0),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
+                Text(
+                  "Chatbot Asistan",
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
                 IconButton(
                   icon: const Icon(Icons.refresh),
                   onPressed: _clearChat,
@@ -129,6 +121,26 @@ class _ChatbotTabState extends State<ChatbotTab> {
               },
             ),
           ),
+          SizedBox(height: 10),
+
+
+          Align(
+            alignment: Alignment.centerRight,
+            child: Lottie.asset(
+              'assets/animations/maskot_lottie_animations.json',
+              width: 100,
+              height: 100,
+              fit: BoxFit.contain,
+              onLoaded: (composition) {
+                print("✅ Lottie animasyonu başarıyla yüklendi: ${composition.duration}");
+              },
+              errorBuilder: (context, error, stackTrace) {
+                print("❌ Lottie animasyonu yüklenemedi: $error");
+                return Text("Animasyon yüklenemedi");
+              },
+            ),
+          ),
+
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8.0),
             decoration: BoxDecoration(
@@ -152,27 +164,15 @@ class _ChatbotTabState extends State<ChatbotTab> {
                       hintText: 'Type a message...',
                       border: InputBorder.none,
                       contentPadding: const EdgeInsets.all(16),
-                      // Custom counter to show remaining characters.
-                      counter: Builder(
-                        builder: (BuildContext context) {
-                          final currentLength = _messageController.text.length;
-                          final remaining = 300 - currentLength;
-                          return Text('$remaining characters left');
-                        },
-                      ),
+                      counterText: '', // Gereksiz counter kaldırıldı
                     ),
-                    onChanged: (_) => setState(() {}), // Update counter display
                     onSubmitted: (_) => _sendMessage(),
                   ),
                 ),
                 IconButton(
                   icon: _isLoading
-                      ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                      : const Icon(Icons.send),
+                      ? CircularProgressIndicator(strokeWidth: 2)
+                      : Icon(Icons.send),
                   onPressed: _isLoading ? null : _sendMessage,
                   color: Theme.of(context).primaryColor,
                 ),
@@ -200,15 +200,10 @@ class _ChatbotTabState extends State<ChatbotTab> {
             SizedBox(
               width: 20,
               height: 20,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  Theme.of(context).primaryColor,
-                ),
-              ),
+              child: CircularProgressIndicator(strokeWidth: 2),
             ),
-            const SizedBox(width: 8),
-            const Text("Thinking..."),
+            SizedBox(width: 8),
+            Text("Thinking..."),
           ],
         ),
       ),
@@ -246,6 +241,5 @@ class _ChatbotTabState extends State<ChatbotTab> {
 class ChatMessage {
   final String text;
   final bool isUser;
-
   ChatMessage({required this.text, required this.isUser});
 }
