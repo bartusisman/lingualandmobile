@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../games/pronounciation_game.dart';
+import '../games/pronunciation_onboard.dart';
 import '../games/image_word_tab.dart';
 
 class GamesTab extends StatelessWidget {
@@ -37,7 +37,7 @@ class GamesTab extends StatelessWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const PronunciationGame(),
+                          builder: (context) => const PronunciationOnboard(),
                         ),
                       );
                     },
