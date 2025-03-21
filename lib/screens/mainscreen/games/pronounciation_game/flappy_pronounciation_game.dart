@@ -1,0 +1,258 @@
+import 'package:flutter/material.dart';
+import 'package:flame/game.dart';
+import 'game_world.dart';
+import 'package:lingualandfrontend/services/pronounciation_game_service.dart';
+
+class FlappyPronunciationGame extends StatefulWidget {
+  const FlappyPronunciationGame({Key? key}) : super(key: key);
+
+  @override
+  State<FlappyPronunciationGame> createState() =>
+      _FlappyPronunciationGameState();
+}
+
+class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
+    with SingleTickerProviderStateMixin {
+  late final FlappyGameWorld _gameWorld;
+  bool _isPassing = false;
+  int _currentHoleIndex = 0;
+  final int _totalHoles = 8;
+  final PronunciationGameService _gameService = PronunciationGameService();
+  late AnimationController _buttonAnimController;
+
+  // Example words to pronounce
+  final List<String> _words = [
+    'Apple',
+    'Banana',
+    'Cherry',
+    'Dolphin',
+    'Elephant',
+    'Flamingo',
+    'Giraffe',
+    'Helicopter'
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _gameWorld = FlappyGameWorld(
+      onStateChanged: (isPassing) {
+        setState(() {
+          _isPassing = isPassing;
+        });
+      },
+      onHoleCompleted: (index) {
+        setState(() {
+          _currentHoleIndex = index;
+        });
+      },
+      onGameComplete: _handleGameComplete,
+    );
+
+    // Setup button animation
+    _buttonAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+  }
+
+  @override
+  void dispose() {
+    _buttonAnimController.dispose();
+    super.dispose();
+  }
+
+  void _handleGameComplete() {
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('🎉 Congratulations! 🎉'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'You have successfully completed the pronunciation game!',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              Image.asset(
+                'assets/images/authBackground.png',
+                height: 120,
+                fit: BoxFit.contain,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                Navigator.of(context).pop(); // Return to previous screen
+              },
+              child: const Text('OK'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _handleMicTap() {
+    // Animate the button
+    _buttonAnimController.forward(from: 0);
+
+    // Make the bird pass through the gate
+    _gameWorld.togglePassingState(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        title: const Text('Flappy Pronunciation'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: Stack(
+        children: [
+          // Game
+          Positioned.fill(
+            child: GameWidget(
+              game: _gameWorld,
+            ),
+          ),
+
+          // Word to pronounce with card effect
+          Positioned(
+            top: MediaQuery.of(context).padding.top + kToolbarHeight + 10,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                width: MediaQuery.of(context).size.width * 0.85,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.9),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      'Pronounce:',
+                      style: TextStyle(
+                        color: Colors.grey.shade700,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _words[_currentHoleIndex < _words.length
+                          ? _currentHoleIndex
+                          : 0],
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    LinearProgressIndicator(
+                      value: _currentHoleIndex / _totalHoles,
+                      backgroundColor: Colors.grey.shade300,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        _currentHoleIndex >= _totalHoles
+                            ? Colors.green
+                            : Colors.blue,
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                      minHeight: 10,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Progress: $_currentHoleIndex/$_totalHoles',
+                      style: TextStyle(
+                        color: Colors.grey.shade700,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Instructions
+          Positioned(
+            left: 20,
+            bottom: 100,
+            child: Container(
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.7),
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: const Text(
+                'Tap the mic button to\npass through the gate',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ),
+
+          // Mic button with animation
+          Positioned(
+            right: 30,
+            bottom: 80,
+            child: AnimatedBuilder(
+              animation: _buttonAnimController,
+              builder: (context, child) {
+                final scale = 1.0 + _buttonAnimController.value * 0.3;
+                return Transform.scale(
+                  scale: scale,
+                  child: child,
+                );
+              },
+              child: Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: (_isPassing ? Colors.green : Colors.red)
+                          .withOpacity(0.4),
+                      blurRadius: 12,
+                      spreadRadius: 4,
+                    ),
+                  ],
+                ),
+                child: ElevatedButton(
+                  onPressed: _handleMicTap,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor:
+                        _isPassing ? Colors.green : Colors.redAccent,
+                    foregroundColor: Colors.white,
+                    shape: const CircleBorder(),
+                    padding: const EdgeInsets.all(20),
+                    elevation: 8,
+                  ),
+                  child: const Icon(Icons.mic, color: Colors.white, size: 36),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
