@@ -23,6 +23,10 @@ class ChatbotService {
         data: {"prompt": message}, // Only send new message, session stores history
       );
 
+      String scoreState = response.data["score_state"] ?? "No response from AI";
+
+      //we can use this score state to notify the user that she gained score or not.
+
       return response.data['message'] ?? "No response from AI";
     } catch (e) {
       return "Oops! Something went wrong. Please try again.";

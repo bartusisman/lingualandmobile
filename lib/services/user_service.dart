@@ -1,6 +1,5 @@
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 class UserService {
   final Dio _dio = Dio(BaseOptions(
     baseUrl: 'https://lingualandbackend-development.up.railway.app',
@@ -30,6 +29,26 @@ class UserService {
     } catch (e) {
       return {"error": "Error fetching user profile: $e"};
     }
+  }
+
+
+  Future<String?> getCurrentModule() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('jwt_token');
+
+    if (token == null) {
+      return "Error: No authentication token found.";
+    }
+
+    Response response = await _dio.get(
+        '/auth/user-module',
+        options: Options(headers: {"Authorization": "Bearer $token"})
+    );
+
+    String currentModule = response.data["module"];
+
+    return currentModule;
+
   }
 
   // Get user level

@@ -18,6 +18,7 @@ class AuthService {
     }
   }
 
+
   Future<String?> loginUser(String username, String password) async {
     try {
       Response response = await _dio.post('/login', data: {
