@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../components/game_preview_card.dart';
+import '../games/pronunciation_onboard.dart';
 
 class SelfLearningTab extends StatelessWidget {
   const SelfLearningTab({Key? key}) : super(key: key);
@@ -52,7 +53,12 @@ class SelfLearningTab extends StatelessWidget {
                     iconData: Icons.mic,
                     color: Colors.deepPurple,
                     onTap: () {
-                      // Navigate to pronunciation game
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const PronunciationOnboard(),
+                        ),
+                      );
                     },
                   ),
 
