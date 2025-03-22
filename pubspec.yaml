@@ -19,7 +19,7 @@ publish_to: "none" # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.6.0
+  sdk: ">=3.0.0 <4.0.0"
 
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
@@ -41,7 +41,15 @@ dependencies:
   flutter_sound: ^9.3.4
   permission_handler: ^11.3.1
 
-  lottie: ^3.3.1 
+
+  flutter_svg: ^2.0.9
+  lottie: ^2.6.0 
+
+
+  flutter_map: ^4.0.0
+  latlong2: ^0.8.1
+  http: ^0.13.5
+  geojson: ^1.0.0
 
 dev_dependencies:
   flutter_test:
@@ -52,5 +60,60 @@ flutter:
   assets:
     - assets/images/
     - assets/animations/maskot_lottie_animations.json
+    
+
+    - assets/geojson/alabama.geojson
+    - assets/geojson/alaska.geojson
+    - assets/geojson/arizona.geojson
+    - assets/geojson/arkansas.geojson
+    - assets/geojson/california.geojson
+    - assets/geojson/colorado.geojson
+    - assets/geojson/connecticut.geojson
+    - assets/geojson/delaware.geojson
+    - assets/geojson/florida.geojson
+    - assets/geojson/georgia.geojson
+    - assets/geojson/hawaii.geojson
+    - assets/geojson/idaho.geojson
+    - assets/geojson/illinois.geojson
+    - assets/geojson/indiana.geojson
+    - assets/geojson/iowa.geojson
+    - assets/geojson/kansas.geojson
+    - assets/geojson/kentucky.geojson
+    - assets/geojson/louisiana.geojson
+    - assets/geojson/maine.geojson
+    - assets/geojson/maryland.geojson
+    - assets/geojson/massachusetts.geojson
+    - assets/geojson/michigan.geojson
+    - assets/geojson/minnesota.geojson
+    - assets/geojson/mississippi.geojson
+    - assets/geojson/missouri.geojson
+    - assets/geojson/montana.geojson
+    - assets/geojson/nebraska.geojson
+    - assets/geojson/nevada.geojson
+    - assets/geojson/new_hampshire.geojson
+    - assets/geojson/new_jersey.geojson
+    - assets/geojson/new_mexico.geojson
+    - assets/geojson/new_york.geojson
+    - assets/geojson/north_carolina.geojson
+    - assets/geojson/north_dakota.geojson
+    - assets/geojson/ohio.geojson
+    - assets/geojson/oklahoma.geojson
+    - assets/geojson/oregon.geojson
+    - assets/geojson/pennsylvania.geojson
+    - assets/geojson/rhode_island.geojson
+    - assets/geojson/south_carolina.geojson
+    - assets/geojson/south_dakota.geojson
+    - assets/geojson/tennessee.geojson
+    - assets/geojson/texas.geojson
+    - assets/geojson/utah.geojson
+    - assets/geojson/vermont.geojson
+    - assets/geojson/virginia.geojson
+    - assets/geojson/washington.geojson
+    - assets/geojson/west_virginia.geojson
+    - assets/geojson/wisconsin.geojson
+    - assets/geojson/wyoming.geojson
+
+
+
 
   uses-material-design: true
