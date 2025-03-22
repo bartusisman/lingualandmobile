@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'tabs/home_tab.dart';
-import 'tabs/games_tab.dart';
 import 'tabs/self_learning_tab.dart';
 import 'tabs/chatbot_tab.dart';
-import 'tabs/map_tab.dart';
 import '../../services/user_service.dart';
 import '../../services/auth_service.dart';
+import '../../components/navigation_bar.dart';
+import '../../components/welcome_header.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({Key? key}) : super(key: key);
@@ -28,19 +28,15 @@ class _MainPageState extends State<MainPage> {
   final AuthService _authService = AuthService();
 
   final List<Widget> _pages = const [
-    HomeTab(),
-    GamesTab(),
-    SelfLearningTab(),
     ChatbotTab(),
-    MapTab(),
+    HomeTab(),
+    SelfLearningTab(),
   ];
 
   final List<String> _titles = [
-    "Home",
-    "Games",
-    "Self Learning",
     "AI Assistant",
-    "Language Map",
+    "Home",
+    "Self Learning",
   ];
 
   @override
@@ -398,97 +394,11 @@ class _MainPageState extends State<MainPage> {
         index: _selectedIndex,
         children: _pages,
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.videogame_asset), label: "Games"),
-          BottomNavigationBarItem(icon: Icon(Icons.book), label: "Learning"),
-          BottomNavigationBarItem(icon: Icon(Icons.chat), label: "Assistant"),
-          BottomNavigationBarItem(icon: Icon(Icons.map), label: "Map"),
-        ],
+      bottomNavigationBar: CustomNavigationBar(
         currentIndex: _selectedIndex,
-        selectedItemColor: Colors.deepPurple,
-        unselectedItemColor: Colors.grey,
         onTap: _onItemTapped,
       ),
-      floatingActionButton: _selectedIndex == 0
-          ? FloatingActionButton(
-              onPressed: () {
-                // Show quick actions
-                showModalBottomSheet(
-                  context: context,
-                  builder: (BuildContext context) {
-                    return Container(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text(
-                            'Quick Actions',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              _buildQuickAction(
-                                context,
-                                Icons.mic,
-                                'Practice',
-                                Colors.blue,
-                                () {
-                                  Navigator.pop(context);
-                                  _onItemTapped(1); // Navigate to Games tab
-                                },
-                              ),
-                              _buildQuickAction(
-                                context,
-                                Icons.book,
-                                'Learn',
-                                Colors.green,
-                                () {
-                                  Navigator.pop(context);
-                                  _onItemTapped(
-                                      2); // Navigate to Self Learning tab
-                                },
-                              ),
-                              _buildQuickAction(
-                                context,
-                                Icons.chat,
-                                'Chat',
-                                Colors.orange,
-                                () {
-                                  Navigator.pop(context);
-                                  _onItemTapped(3); // Navigate to Chatbot tab
-                                },
-                              ),
-                              _buildQuickAction(
-                                context,
-                                Icons.map,
-                                'Explore',
-                                Colors.purple,
-                                () {
-                                  Navigator.pop(context);
-                                  _onItemTapped(4); // Navigate to Map tab
-                                },
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                );
-              },
-              backgroundColor: Colors.deepPurple,
-              child: const Icon(Icons.add),
-            )
-          : null,
+      floatingActionButton: null,
     );
   }
 

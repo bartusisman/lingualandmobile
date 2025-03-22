@@ -25,7 +25,8 @@ class _ChatbotTabState extends State<ChatbotTab> {
     setState(() {
       _messages.add(
         ChatMessage(
-          text: "Hello! I'm your language learning assistant. How can I help you today?",
+          text:
+              "Hello! I'm your language learning assistant. How can I help you today?",
           isUser: false,
         ),
       );
@@ -55,7 +56,8 @@ class _ChatbotTabState extends State<ChatbotTab> {
       setState(() {
         _isLoading = false;
         _messages.add(ChatMessage(
-          text: response ?? "Sorry, I couldn't process your request. Please try again.",
+          text: response ??
+              "Sorry, I couldn't process your request. Please try again.",
           isUser: false,
         ));
       });
@@ -122,25 +124,33 @@ class _ChatbotTabState extends State<ChatbotTab> {
             ),
           ),
           SizedBox(height: 10),
-
-
           Align(
             alignment: Alignment.centerRight,
-            child: Lottie.asset(
-              'assets/animations/maskot_lottie_animations.json',
-              width: 100,
-              height: 100,
-              fit: BoxFit.contain,
-              onLoaded: (composition) {
-                print("✅ Lottie animasyonu başarıyla yüklendi: ${composition.duration}");
-              },
-              errorBuilder: (context, error, stackTrace) {
-                print("❌ Lottie animasyonu yüklenemedi: $error");
-                return Text("Animasyon yüklenemedi");
-              },
+            child: Container(
+              margin: const EdgeInsets.only(right: 16),
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: Colors.deepPurple.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: ClipOval(
+                child: Lottie.asset(
+                  'assets/animations/maskot_lottie_animations.json',
+                  frameRate: FrameRate.max,
+                  repeat: true,
+                  errorBuilder: (context, error, stackTrace) {
+                    print("Error loading animation: $error");
+                    return const Icon(
+                      Icons.emoji_emotions,
+                      color: Colors.deepPurple,
+                      size: 40,
+                    );
+                  },
+                ),
+              ),
             ),
           ),
-
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8.0),
             decoration: BoxDecoration(

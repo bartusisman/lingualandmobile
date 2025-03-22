@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../components/game_preview_card.dart';
 
 class SelfLearningTab extends StatelessWidget {
   const SelfLearningTab({Key? key}) : super(key: key);
@@ -6,112 +7,96 @@ class SelfLearningTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
+      body: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Self Learning',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Expanded(
-              child: GridView.count(
-                crossAxisCount: 2,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
+            // Light background for content area
+            Container(
+              color: Colors.grey[50],
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildLearningCard(
-                    context,
-                    'Vocabulary',
-                    'Learn new words',
-                    Icons.book,
-                    Colors.purple,
-                    () {
-                      // Navigate to vocabulary learning
+                  // Section title
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 48, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Text(
+                          'Learning Games',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.deepPurple,
+                          ),
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          'Improve your language skills through interactive games',
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Pronunciation game
+                  GamePreviewCard(
+                    title: 'Flappy Word',
+                    description:
+                        'Interactive flappy bird game where you navigate through obstacles by pronouncing words correctly.',
+                    iconData: Icons.mic,
+                    color: Colors.deepPurple,
+                    onTap: () {
+                      // Navigate to pronunciation game
                     },
                   ),
-                  _buildLearningCard(
-                    context,
-                    'Grammar',
-                    'Improve your grammar',
-                    Icons.school,
-                    Colors.orange,
-                    () {
-                      // Navigate to grammar learning
+
+                  // Hanging game
+                  GamePreviewCard(
+                    title: 'Word Rescue',
+                    description:
+                        'Classic hanging game designed to expand your vocabulary and spelling skills through challenge and fun.',
+                    iconData: Icons.text_fields,
+                    color: Colors.teal,
+                    onTap: () {
+                      // Navigate to hanging game
                     },
                   ),
-                  _buildLearningCard(
-                    context,
-                    'Reading',
-                    'Practice reading skills',
-                    Icons.menu_book,
-                    Colors.teal,
-                    () {
-                      // Navigate to reading practice
+
+                  // Find the correct picture game
+                  GamePreviewCard(
+                    title: 'Picture Match',
+                    description:
+                        'Test your vocabulary by matching words with the correct images in this fast-paced visual recognition game.',
+                    iconData: Icons.image_search,
+                    color: Colors.amber.shade700,
+                    onTap: () {
+                      // Navigate to picture matching game
                     },
                   ),
-                  _buildLearningCard(
-                    context,
-                    'Listening',
-                    'Enhance listening skills',
-                    Icons.hearing,
-                    Colors.indigo,
-                    () {
-                      // Navigate to listening practice
+
+                  // Story writing game
+                  GamePreviewCard(
+                    title: 'Story Crafter',
+                    description:
+                        'Create your own stories with AI assistance. Complete narratives using suggested words and receive personalized feedback.',
+                    iconData: Icons.auto_stories,
+                    color: Colors.blue,
+                    onTap: () {
+                      // Navigate to story writing game
                     },
                   ),
+
+                  const SizedBox(height: 24),
                 ],
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLearningCard(
-    BuildContext context,
-    String title,
-    String description,
-    IconData icon,
-    Color color,
-    VoidCallback onTap,
-  ) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Card(
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 48, color: color),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                description,
-                style: const TextStyle(fontSize: 12),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
         ),
       ),
     );
