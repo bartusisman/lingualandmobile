@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../mainscreen/main_page.dart';
 import '../../services/auth_service.dart';
+import "../../screens/english_levet_test/level_test_screen.dart";
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -17,6 +19,7 @@ class _LoginPageState extends State<LoginPage> {
   bool _rememberMe = false;
   bool _isLoading = false;
   final AuthService _authService = AuthService();
+
 
   // Kid-friendly colors
   final Color _primaryColor = const Color(0xFF6A5ACD); // Bright purple
@@ -49,15 +52,25 @@ class _LoginPageState extends State<LoginPage> {
         });
 
         if (token != null) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const MainPage()),
-          );
+          SharedPreferences prefs = await SharedPreferences.getInstance();
+          bool isTestCompleted = prefs.getBool('isTestCompleted') ?? false;
+          if (!isTestCompleted) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const LevelTestScreen()),
+            );
+          } else {
+            // If test is completed, go to MainPage
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const MainPage()),
+            );
+          }
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content:
-                  const Text('Login failed. Please check your credentials.'),
+              const Text('Login failed. Please check your credentials.'),
               backgroundColor: Colors.red,
               behavior: SnackBarBehavior.floating,
             ),
@@ -78,6 +91,7 @@ class _LoginPageState extends State<LoginPage> {
       }
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
