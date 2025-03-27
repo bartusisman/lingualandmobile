@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../components/game_preview_card.dart';
 import '../games/pronunciation_onboard.dart';
-
+import "../../quizscreen/quiz_question_screen.dart";
 class SelfLearningTab extends StatelessWidget {
   const SelfLearningTab({Key? key}) : super(key: key);
 
@@ -61,6 +61,22 @@ class SelfLearningTab extends StatelessWidget {
                       );
                     },
                   ),
+                  GamePreviewCard(
+                    title: 'Quiz Wizard',
+                    description:
+                    'An english quiz for your current module with which you can gain points to level up.',
+                    iconData: Icons.question_mark,
+                    color: Colors.deepOrange,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const QuizQuestionScreen(),
+                        ),
+                      );
+                    },
+                  ),
+
 
                   // Hanging game
                   GamePreviewCard(
