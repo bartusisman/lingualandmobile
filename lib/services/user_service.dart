@@ -90,25 +90,4 @@ class UserService {
     }
   }
 
-  // Update user profile
-  Future<bool> updateUserProfile(Map<String, dynamic> updatedData) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('jwt_token');
-
-      if (token == null) {
-        return false;
-      }
-
-      Response response = await _dio.put(
-        '/auth/profile',
-        options: Options(headers: {"Authorization": "Bearer $token"}),
-        data: updatedData,
-      );
-
-      return response.statusCode == 200;
-    } catch (e) {
-      return false;
-    }
-  }
 }

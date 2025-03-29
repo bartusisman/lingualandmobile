@@ -6,6 +6,8 @@ import '../../services/user_service.dart';
 import '../../services/auth_service.dart';
 import '../../components/navigation_bar.dart';
 import '../../components/welcome_header.dart';
+import '../parent_dashboard/parent_dashboard_screen.dart';
+import '../settings/settings_screen.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({Key? key}) : super(key: key);
@@ -20,6 +22,7 @@ class _MainPageState extends State<MainPage> {
   String _username = "Loading...";
   String _userEmail = "Loading...";
   String _userLevel = "Beginner";
+  String _userType = "child";
   int _userAge = 0;
   int _userPoints = 0;
   bool _isLoading = true;
@@ -56,11 +59,12 @@ class _MainPageState extends State<MainPage> {
       if (userData != null && !userData.containsKey('error')) {
         setState(() {
           _username = userData['username'] ?? "User";
-          _userEmail = userData['parent_email'] ?? "No email";
+          _userEmail = userData['email'] ?? "No email";
           _userLevel = userData['level'] ?? "Beginner";
           _userAge = userData['age'] ?? 0;
           _userPoints = userData['points'] ?? 0;
           _isLoading = false;
+          _userType = userData['user_type'] ?? "child";
         });
       } else {
         setState(() {
@@ -371,9 +375,31 @@ class _MainPageState extends State<MainPage> {
               title: const Text('Settings'),
               onTap: () {
                 Navigator.pop(context);
-                // Navigate to settings page
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const SettingsScreen(),
+                  ),
+                );
               },
             ),
+            if (_userType != 'child') ...[
+              ListTile(
+                leading: const Icon(Icons.family_restroom),
+                title: const Text('Parent Dashboard'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ParentDashboardPage(),
+                    ),
+                  );
+                },
+              ),
+            ],
+
+
             ListTile(
               leading: const Icon(Icons.help),
               title: const Text('Help & Support'),

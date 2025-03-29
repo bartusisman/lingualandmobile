@@ -4,13 +4,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AuthService {
   final Dio _dio = Dio(BaseOptions(baseUrl: 'https://lingualandbackend-development.up.railway.app/auth'));  // this ia an attribute of the class
 
-  Future<Response> registerUser(String username, int age, String parentEmail, String password) async {
+  Future<Response> registerUser(String username, int age, String parentEmail, String password, String user_type) async {
     try {
       Response response = await _dio.post('/register', data: {
         "username": username,
         "age": age,
         "parent_email": parentEmail,
-        "password": password
+        "password": password,
+        "user_type": user_type,
       });
       return response;
     } catch (e) {

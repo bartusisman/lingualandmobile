@@ -16,6 +16,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _ageController = TextEditingController();
+  String _userType = "child";
   bool _isPasswordVisible = false;
   bool _isConfirmPasswordVisible = false;
   bool _agreeToTerms = false;
@@ -38,7 +39,6 @@ class _RegisterPageState extends State<RegisterPage> {
     _ageController.dispose();
     super.dispose();
   }
-
   Future<void> _register() async {
     if (_formKey.currentState!.validate() && _agreeToTerms) {
       setState(() {
@@ -49,8 +49,9 @@ class _RegisterPageState extends State<RegisterPage> {
         final response = await _authService.registerUser(
           _nameController.text,
           int.parse(_ageController.text),
-          _emailController.text,
+          _userType == 'child' ? '' : _emailController.text,
           _passwordController.text,
+          _userType,
         );
 
         setState(() {
@@ -106,6 +107,7 @@ class _RegisterPageState extends State<RegisterPage> {
       );
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +234,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
                         // Age field
                         TextFormField(
                           controller: _ageController,
@@ -269,45 +271,95 @@ class _RegisterPageState extends State<RegisterPage> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
-                        // Email field with fun styling
-                        TextFormField(
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: InputDecoration(
-                            labelText: 'Parent Email',
-                            hintText: 'Enter parent email',
-                            labelStyle: TextStyle(color: _primaryColor),
-                            prefixIcon: Icon(Icons.email, color: _accentColor),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              borderSide: BorderSide(color: _primaryColor),
+                        // User type selection
+                        // User type selection (centered horizontally)
+                        const SizedBox(height: 3),
+
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text(
+                              'User Type',
+                              style: TextStyle(
+                                color: _primaryColor,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              borderSide:
-                                  BorderSide(color: _primaryColor, width: 2),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Radio<String>(
+                                  value: 'child',
+                                  groupValue: _userType,
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _userType = value!;
+                                    });
+                                  },
+                                  activeColor: _accentColor,
+                                ),
+                                const Text('Child'),
+                                const SizedBox(width: 20),
+                                Radio<String>(
+                                  value: 'parent',
+                                  groupValue: _userType,
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _userType = value!;
+                                    });
+                                  },
+                                  activeColor: _accentColor,
+                                ),
+                                const Text('Parent'),
+                              ],
                             ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(15),
-                              borderSide: BorderSide(
-                                  color: _primaryColor.withOpacity(0.5)),
-                            ),
-                            filled: true,
-                            fillColor: Colors.white,
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter parent email';
-                            }
-                            if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
-                                .hasMatch(value)) {
-                              return 'Please enter a valid email';
-                            }
-                            return null;
-                          },
+                          ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 5),
+
+
+
+                        if (_userType == 'parent')
+                          TextFormField(
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: InputDecoration(
+                              labelText: 'Email',
+                              hintText: 'Enter your email',
+                              labelStyle: TextStyle(color: _primaryColor),
+                              prefixIcon: Icon(Icons.email, color: _accentColor),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15),
+                                borderSide: BorderSide(color: _primaryColor),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15),
+                                borderSide: BorderSide(color: _primaryColor, width: 2),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(15),
+                                borderSide: BorderSide(color: _primaryColor.withOpacity(0.5)),
+                              ),
+                              filled: true,
+                              fillColor: Colors.white,
+                            ),
+                            validator: (value) {
+                              if (_userType == 'parent') {
+                                if (value == null || value.isEmpty) {
+                                  return 'Please enter parent email';
+                                }
+                                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                                    .hasMatch(value)) {
+                                  return 'Please enter a valid email';
+                                }
+                              }
+                              return null;
+                            },
+                          ),
+                        if (_userType == 'parent') const SizedBox(height: 3),
+
+                        const SizedBox(height: 5),
                         // Password field with fun styling
                         TextFormField(
                           controller: _passwordController,
@@ -357,7 +409,7 @@ class _RegisterPageState extends State<RegisterPage> {
                             return null;
                           },
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 8),
                         // Confirm password field with fun styling
                         TextFormField(
                           controller: _confirmPasswordController,
