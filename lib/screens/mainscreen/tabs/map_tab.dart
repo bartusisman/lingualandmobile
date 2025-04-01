@@ -4,6 +4,8 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geojson/geojson.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 
 import '../../../services/map_service.dart';
@@ -20,6 +22,7 @@ class MapTab extends StatefulWidget {
 class _MapTabState extends State<MapTab> {
 
   List<String> unlockedStates = [];
+  List<String> completedStates = [];
 
 
   String _selectedState = "None";
@@ -38,44 +41,100 @@ class _MapTabState extends State<MapTab> {
   @override
   void initState() {
     super.initState();
-    _fetchUnlockedStates();
+    _syncAndFetchStates();
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-       _mapController.move(LatLng(39.8, -98.6), 3.2); 
+
+  }
+
+  Future<void> _syncAndFetchStates() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final String? token = prefs.getString('jwt_token');
+
+    // Önce backend'den temizletiyoruz
+    await http.post(
+      Uri.parse("https://lingualandbackend-development.up.railway.app/vocabulary/fix-unlocks"),
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer $token",
+      },
+    );
+
+    // Sonra gerçek verileri çekiyoruz
+    await _fetchUnlockedStates();
+  } catch (e) {
+    print("❌ Sync or fetch error: $e");
+    setState(() {
+      _isLoading = false;
+      _hasError = true;
     });
   }
+}
+
+
 
 
   Future<void> _fetchUnlockedStates() async {
-    try {
-      final states = await _mapService.getUnlockedStates("California");
-      print("🔄 API answer: $states"); 
+  try {
+    final result = await _mapService.getFixedUnlockedStates();
 
-      if (states is! List<String>) {
-        print("❌ API wrong format");
-        return;
-      }
+    unlockedStates = result["unlocked"]!;
+    completedStates = result["completed"]!;
 
-      unlockedStates = states;
-    
-      if (unlockedStates.isNotEmpty) {
-        unlockedStates = [unlockedStates.first];
-      }
-
-      await _loadAllStateGeojson();
-
-      setState(() {
-        _isLoading = false;
-        _hasError = false;
-      });
-    } catch (e) {
-      print("❌ Error fetching states: $e");
-      setState(() {
-        _isLoading = false;
-        _hasError = true;
-      });
+    // Sadece ilk açıldığında, California zaten tamamlandıysa bile harita sade gelsin diye
+    if (unlockedStates.isEmpty && completedStates.isEmpty) {
+      unlockedStates = ["California"];
+      print("✅ California fallback ile unlocklandı.");
     }
+
+    await _loadAllStateGeojson();
+
+    setState(() {
+      _isLoading = false;
+      _hasError = false;
+    });
+  } catch (e) {
+    print("❌ Error fetching states: $e");
+    setState(() {
+      _isLoading = false;
+      _hasError = true;
+    });
   }
+}
+
+
+  Future<void> _resetUserProgress() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final String? token = prefs.getString('jwt_token');
+
+    final response = await http.post(
+      Uri.parse("https://lingualandbackend-development.up.railway.app/vocabulary/reset-progress"),
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer $token",
+      },
+    );
+
+    print("🔄 Status Code: ${response.statusCode}");
+    print("📦 Body: ${response.body}");
+
+    if (response.statusCode == 200) {
+      print("✅ Progress reset");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Progress reset!")),
+      );
+
+      await _syncAndFetchStates();
+    } else {
+      print("❌ Reset failed (unexpected response)");
+    }
+  } catch (e) {
+    print("❌ Reset error: $e");
+  }
+}
+
+
 
 
   Future<void> _loadAllStateGeojson() async {
@@ -264,30 +323,31 @@ class _MapTabState extends State<MapTab> {
   }
 
   void _onStateTap(String tappedState) async {
-    if (!unlockedStates.contains(tappedState)) {
-      print("⛔️ Bu eyalet kilitli: $tappedState");
-      return; 
-    }
+  if (!unlockedStates.contains(tappedState) && !completedStates.contains(tappedState)) {
+    print("⛔️ Bu eyalet kilitli: $tappedState");
+    return;
+  }
 
-    print("✅ Tıklanan eyalet: $tappedState");
+  print("✅ Tıklanan eyalet: $tappedState");
 
-    setState(() {
-      _selectedState = tappedState;
-    });
+  setState(() {
+    _selectedState = tappedState;
+  });
 
-    
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ModuleScreen(state: tappedState),
-      ),
-    );
+  final result = await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (context) => ModuleScreen(state: tappedState),
+    ),
+  );
 
-    
+  // Eğer modül tamamlandıysa tekrar unlock & complete verilerini çek
+  if (result == true) {
     try {
-      final newUnlocked = await _mapService.getUnlockedStates(tappedState);
+      final newStates = await _mapService.getUnlockedStates(tappedState);
       setState(() {
-        unlockedStates = newUnlocked;
+        unlockedStates = newStates["unlocked"]!;
+        completedStates = newStates["completed"]!;
       });
       await _loadAllStateGeojson();
       setState(() {});
@@ -295,12 +355,21 @@ class _MapTabState extends State<MapTab> {
       print("❌ Error updating unlocked states after tap: $e");
     }
   }
+}
+
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Language Map (GeoJSON)"),
+          actions: [
+            IconButton(
+              icon: Icon(Icons.refresh),
+              onPressed: _resetUserProgress, // 👇 bu fonksiyonu birazdan ekleyeceğiz
+              tooltip: "Reset Progress",
+            ),
+          ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -357,20 +426,24 @@ class _MapTabState extends State<MapTab> {
                           
                           PolygonLayer(
                             polygons: _statePolygons.map((polygon) {
-                              final isUnlocked =
-                                  unlockedStates.contains(polygon.label);
-                              return Polygon(
+                              final label = polygon.label ?? "";
+
+                              final color = completedStates.contains(label)
+                                ? Colors.blue.withOpacity(0.9) // tamamlanmış
+                                : unlockedStates.contains(label)
+                                  ? Colors.green.withOpacity(0.9) // açık ama tamamlanmamış
+                                  : Colors.grey.withOpacity(0.6); // kilitli
+
+                              return Polygon(    
                                 points: polygon.points,
-                                label: polygon.label,
-                                color: isUnlocked
-                                    ? Colors.green.withOpacity(0.9)
-                                    : Colors.grey.withOpacity(0.6),
+                                label: label,
+                                color: color,
                                 borderColor: Colors.black,
                                 borderStrokeWidth: 1.5,
                                 isFilled: true,
-                              );
+                              );  
                             }).toList(),
-                            polygonCulling: false,
+                            polygonCulling: false,  
                           ),
 
                         
