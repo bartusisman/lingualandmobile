@@ -61,6 +61,13 @@ dev_dependencies:
 flutter:
   assets:
     - assets/images/
+    - assets/images/modes_of_transportation/
+    - assets/images/jobs/
+    - assets/images/nature/
+    - assets/images/sports/
+    - assets/images/vehicles/
+
+
     - assets/animations/maskot_lottie_animations.json
     
 

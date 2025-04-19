@@ -175,14 +175,16 @@ class _ModuleScreenState extends State<ModuleScreen> {
                                   padding: const EdgeInsets.symmetric(vertical: 8.0),
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(12),
-                                    child: Image.network(
-                                      status['image_url'],
+                                    child: Image.asset(
+                                      'assets/images/${moduleName.toLowerCase().replaceAll(" ", "_")}/${word.toLowerCase()}.jpg',
                                       height: 150,
                                       width: double.infinity,
                                       fit: BoxFit.cover,
                                       errorBuilder: (context, error, stackTrace) =>
-                                          const Text("Image not available"),
-                                    ),
+                                        const Text("Image not available"),
+                                    ),    
+              
+
                                   ),
                                 ),
                               Row(
