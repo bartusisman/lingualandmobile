@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../components/game_preview_card.dart';
-import '../games/pronunciation_onboard.dart';
 import "../../quizscreen/quiz_question_screen.dart";
 import '../games/hangman_game/hangman_game_screen.dart';
 import '../games/hangman_game/hangman_word_preview.dart';
+import '../games/pronounciation_game/flappy_game_onboard_screen.dart';
 
 class SelfLearningTab extends StatelessWidget {
   const SelfLearningTab({Key? key}) : super(key: key);
@@ -59,7 +59,7 @@ class SelfLearningTab extends StatelessWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const PronunciationOnboard(),
+                          builder: (context) => const FlappyGameOnboardScreen(),
                         ),
                       );
                     },

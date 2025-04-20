@@ -2,10 +2,22 @@ import 'package:flutter/material.dart';
 import 'flappy_pronounciation_game.dart';
 
 class PronunciationGameLauncher extends StatelessWidget {
-  const PronunciationGameLauncher({Key? key}) : super(key: key);
+  final List<String> wordList;
+
+  const PronunciationGameLauncher({
+    Key? key,
+    required this.wordList,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
+    if (wordList.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Error')),
+        body: const Center(child: Text('Could not load words for the game.')),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pronunciation Game'),
@@ -65,7 +77,8 @@ class PronunciationGameLauncher extends StatelessWidget {
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (context) => const FlappyPronunciationGame(),
+                    builder: (context) =>
+                        FlappyPronunciationGame(wordList: wordList),
                   ),
                 );
               },

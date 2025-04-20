@@ -4,7 +4,12 @@ import 'game_world.dart';
 import 'package:lingualandfrontend/services/pronounciation_game_service.dart';
 
 class FlappyPronunciationGame extends StatefulWidget {
-  const FlappyPronunciationGame({Key? key}) : super(key: key);
+  final List<String> wordList;
+
+  const FlappyPronunciationGame({
+    Key? key,
+    required this.wordList,
+  }) : super(key: key);
 
   @override
   State<FlappyPronunciationGame> createState() =>
@@ -16,40 +21,37 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
   late final FlappyGameWorld _gameWorld;
   bool _isPassing = false;
   int _currentHoleIndex = 0;
-  final int _totalHoles = 8;
+  late int _totalHoles;
   final PronunciationGameService _gameService = PronunciationGameService();
   late AnimationController _buttonAnimController;
-
-  // Example words to pronounce
-  final List<String> _words = [
-    'Apple',
-    'Banana',
-    'Cherry',
-    'Dolphin',
-    'Elephant',
-    'Flamingo',
-    'Giraffe',
-    'Helicopter'
-  ];
 
   @override
   void initState() {
     super.initState();
-    _gameWorld = FlappyGameWorld(
-      onStateChanged: (isPassing) {
-        setState(() {
-          _isPassing = isPassing;
-        });
-      },
-      onHoleCompleted: (index) {
-        setState(() {
-          _currentHoleIndex = index;
-        });
-      },
-      onGameComplete: _handleGameComplete,
-    );
 
-    // Setup button animation
+    if (widget.wordList.isEmpty) {
+      print("Error: FlappyPronunciationGame received empty word list!");
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.pop(context);
+      });
+      _totalHoles = 0;
+      _gameWorld = FlappyGameWorld(
+          onStateChanged: (_) {},
+          onHoleCompleted: (_) {},
+          onGameComplete: () {});
+    } else {
+      _totalHoles = widget.wordList.length;
+      _gameWorld = FlappyGameWorld(
+        onStateChanged: (isPassing) {
+          if (mounted) setState(() => _isPassing = isPassing);
+        },
+        onHoleCompleted: (index) {
+          if (mounted) setState(() => _currentHoleIndex = index);
+        },
+        onGameComplete: _handleGameComplete,
+      );
+    }
+
     _buttonAnimController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 500),
@@ -63,6 +65,7 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
   }
 
   void _handleGameComplete() {
+    if (!mounted) return;
     showDialog(
       context: context,
       builder: (context) {
@@ -87,7 +90,7 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop();
-                Navigator.of(context).pop(); // Return to previous screen
+                Navigator.of(context).pop();
               },
               child: const Text('OK'),
             ),
@@ -98,15 +101,24 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
   }
 
   void _handleMicTap() {
-    // Animate the button
+    if (!mounted) return;
     _buttonAnimController.forward(from: 0);
-
-    // Make the bird pass through the gate
     _gameWorld.togglePassingState(true);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.wordList.isEmpty) {
+      return const Scaffold(body: Center(child: Text("Error loading words.")));
+    }
+
+    String currentWord = "Loading...";
+    if (_currentHoleIndex < widget.wordList.length) {
+      currentWord = widget.wordList[_currentHoleIndex];
+    } else if (widget.wordList.isNotEmpty) {
+      currentWord = widget.wordList.last;
+    }
+
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -116,14 +128,9 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
       ),
       body: Stack(
         children: [
-          // Game
           Positioned.fill(
-            child: GameWidget(
-              game: _gameWorld,
-            ),
+            child: GameWidget(game: _gameWorld),
           ),
-
-          // Word to pronounce with card effect
           Positioned(
             top: MediaQuery.of(context).padding.top + kToolbarHeight + 10,
             left: 0,
@@ -155,9 +162,7 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      _words[_currentHoleIndex < _words.length
-                          ? _currentHoleIndex
-                          : 0],
+                      currentWord,
                       style: const TextStyle(
                         color: Colors.black,
                         fontSize: 24,
@@ -166,7 +171,8 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
                     ),
                     const SizedBox(height: 12),
                     LinearProgressIndicator(
-                      value: _currentHoleIndex / _totalHoles,
+                      value:
+                          _totalHoles > 0 ? _currentHoleIndex / _totalHoles : 0,
                       backgroundColor: Colors.grey.shade300,
                       valueColor: AlwaysStoppedAnimation<Color>(
                         _currentHoleIndex >= _totalHoles
@@ -189,8 +195,6 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
               ),
             ),
           ),
-
-          // Instructions
           Positioned(
             left: 20,
             bottom: 100,
@@ -210,8 +214,6 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
               ),
             ),
           ),
-
-          // Mic button with animation
           Positioned(
             right: 30,
             bottom: 80,
