@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../../../components/game_preview_card.dart';
 import '../games/pronunciation_onboard.dart';
 import "../../quizscreen/quiz_question_screen.dart";
+import '../games/hangman_game/hangman_game_screen.dart';
+import '../games/hangman_game/hangman_word_preview.dart';
+
 class SelfLearningTab extends StatelessWidget {
   const SelfLearningTab({Key? key}) : super(key: key);
 
@@ -64,7 +67,7 @@ class SelfLearningTab extends StatelessWidget {
                   GamePreviewCard(
                     title: 'Quiz Wizard',
                     description:
-                    'An english quiz for your current module with which you can gain points to level up.',
+                        'An english quiz for your current module with which you can gain points to level up.',
                     iconData: Icons.question_mark,
                     color: Colors.deepOrange,
                     onTap: () {
@@ -77,33 +80,37 @@ class SelfLearningTab extends StatelessWidget {
                     },
                   ),
 
-
                   // Hanging game
                   GamePreviewCard(
-                    title: 'Word Rescue',
+                    title: 'Hangman Game',
                     description:
                         'Classic hanging game designed to expand your vocabulary and spelling skills through challenge and fun.',
-                    iconData: Icons.text_fields,
+                    iconData: Icons.sentiment_very_dissatisfied,
                     color: Colors.teal,
                     onTap: () {
-                      // Navigate to hanging game
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (context) =>
+                                const HangmanWordPreviewScreen()),
+                      );
                     },
                   ),
 
                   // Find the correct picture game
-                  GamePreviewCard(
-                    title: 'Picture Match',
-                    description:
-                        'Test your vocabulary by matching words with the correct images in this fast-paced visual recognition game.',
-                    iconData: Icons.image_search,
-                    color: Colors.amber.shade700,
-                    onTap: () {
-                      // Navigate to picture matching game
-                    },
-                  ),
+                  // GamePreviewCard(
+                  //   title: 'Picture Match',
+                  //   description:
+                  //       'Test your vocabulary by matching words with the correct images in this fast-paced visual recognition game.',
+                  //   iconData: Icons.image_search,
+                  //   color: Colors.amber.shade700,
+                  //   onTap: () {
+                  //     // Navigate to picture matching game
+                  //   },
+                  // ),
 
                   // Story writing game
-                  GamePreviewCard(
+                  /*GamePreviewCard(
                     title: 'Story Crafter',
                     description:
                         'Create your own stories with AI assistance. Complete narratives using suggested words and receive personalized feedback.',
@@ -112,7 +119,7 @@ class SelfLearningTab extends StatelessWidget {
                     onTap: () {
                       // Navigate to story writing game
                     },
-                  ),
+                  ),*/
 
                   const SizedBox(height: 24),
                 ],

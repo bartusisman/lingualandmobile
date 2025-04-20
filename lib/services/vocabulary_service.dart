@@ -1,0 +1,113 @@
+import 'package:dio/dio.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class VocabularyService {
+  final Dio _dio = Dio(BaseOptions(
+    // Using the production base URL as seen in module_screen.dart
+    baseUrl: 'https://lingualandbackend-development.up.railway.app',
+    headers: {"Content-Type": "application/json"},
+    validateStatus: (status) {
+      return status != null && status < 500;
+    },
+  ));
+
+  // Cache for words fetched via token (key could be token or a user ID if available)
+  // For simplicity, let's assume fetching always gets the *current* words,
+  // so a simple flag or timestamp might be better than caching by module name.
+  // Let's cache the last fetched list and reuse if fetched recently, or clear on demand.
+  List<String>? _cachedWordList;
+  DateTime? _cacheTimestamp;
+  final Duration _cacheDuration =
+      const Duration(minutes: 5); // Cache for 5 minutes
+
+  // Fetches words for the module associated with the user's token
+  Future<List<String>> getWordsForCurrentUserModule() async {
+    // Check cache validity
+    if (_cachedWordList != null &&
+        _cacheTimestamp != null &&
+        DateTime.now().difference(_cacheTimestamp!) < _cacheDuration) {
+      print("Cache hit for current user module words.");
+      return List<String>.from(_cachedWordList!); // Return copy
+    }
+    print(
+        "Cache miss or expired. Fetching current user module words from backend...");
+
+    try {
+      // 1. Get the auth token
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('jwt_token');
+      if (token == null) {
+        print("Error: No authentication token found.");
+        return [];
+      }
+
+      // 2. Make the API call using the NEW endpoint
+      const endpoint =
+          '/vocabulary/current-module-words'; // Use the newly created endpoint
+      print("Attempting to fetch from endpoint: $endpoint (using token)");
+
+      final response = await _dio.get(
+        endpoint,
+        options: Options(headers: {"Authorization": "Bearer $token"}),
+      );
+
+      // 3. Process the response
+      if (response.statusCode == 200 && response.data is List) {
+        List<dynamic> rawData = response.data;
+        List<String> words = [];
+
+        if (rawData.isNotEmpty &&
+            rawData.first is Map &&
+            rawData.first.containsKey('word')) {
+          words = List<String>.from(
+              rawData.map((item) => item['word'].toString().toUpperCase()));
+        } else {
+          words = List<String>.from(
+              rawData.map((item) => item.toString().toUpperCase()));
+        }
+
+        if (words.isEmpty) {
+          print(
+              "Warning: Fetched 0 words for current user module from $endpoint.");
+          _cachedWordList = []; // Cache empty list
+          _cacheTimestamp = DateTime.now();
+          return [];
+        }
+
+        print(
+            "Successfully fetched ${words.length} words for current user module from $endpoint. Caching.");
+        _cachedWordList = words; // Store in cache
+        _cacheTimestamp = DateTime.now();
+        return List<String>.from(words); // Return a copy
+      } else if (response.statusCode == 404) {
+        print(
+            "Error: Endpoint $endpoint not found on backend (404). Check backend routes.");
+        _cachedWordList = null; // Don't cache 404s for this generic endpoint
+        _cacheTimestamp = null;
+        return [];
+      } else {
+        print(
+            "Error fetching words via token from $endpoint: Status ${response.statusCode}, Data: ${response.data}");
+        _cachedWordList = null; // Clear cache on other errors
+        _cacheTimestamp = null;
+        return [];
+      }
+    } catch (e) {
+      // Define endpoint here as well for the error message
+      const endpoint = '/vocabulary/current-module-words';
+      print("Exception in getWordsForCurrentUserModule using $endpoint: $e");
+      _cachedWordList = null;
+      _cacheTimestamp = null;
+      if (e is DioException) {
+        print("DioException Response: ${e.response}");
+      }
+      return [];
+    }
+  }
+
+  void clearCache() {
+    _cachedWordList = null;
+    _cacheTimestamp = null;
+    print("Vocabulary cache cleared.");
+  }
+}
