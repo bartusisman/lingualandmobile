@@ -100,10 +100,6 @@ class _LoginPageState extends State<LoginPage> {
         decoration: BoxDecoration(
           // Fallback color in case image is not found
           color: _backgroundColor,
-          image: DecorationImage(
-            image: AssetImage('assets/images/authBackground.png'),
-            fit: BoxFit.cover,
-          ),
         ),
         child: SafeArea(
           child: SingleChildScrollView(

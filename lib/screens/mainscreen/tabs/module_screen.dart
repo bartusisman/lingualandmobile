@@ -31,13 +31,15 @@ class _ModuleScreenState extends State<ModuleScreen> {
     final String? token = prefs.getString('jwt_token');
     if (token == null) return;
 
+
+
     final response = await http.get(
       Uri.parse("https://lingualandbackend-development.up.railway.app/vocabulary/get-words-by-state?state=${widget.state}"),
       headers: {
         "Authorization": "Bearer $token",
       },
     );
-
+    print("A request to fetch the words of a state module is sent");
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       final List fetchedWords = data['words'];
@@ -175,14 +177,14 @@ class _ModuleScreenState extends State<ModuleScreen> {
                                   padding: const EdgeInsets.symmetric(vertical: 8.0),
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(12),
-                                    child: Image.asset(
-                                      'assets/images/${moduleName.toLowerCase().replaceAll(" ", "_")}/${word.toLowerCase()}.jpg',
+                                    child: Image.network(
+                                      status['image_url'],
                                       height: 150,
-                                      width: double.infinity,
+                                      width: 150,
                                       fit: BoxFit.cover,
                                       errorBuilder: (context, error, stackTrace) =>
-                                        const Text("Image not available"),
-                                    ),    
+                                      const Text("Image not available"),
+                                    ),
               
 
                                   ),
