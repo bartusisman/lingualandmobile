@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter_tts/flutter_tts.dart'; // 🗣️ Sesli telaffuz için
+import 'package:flutter_tts/flutter_tts.dart';
+
+import '../main_page.dart';
+import 'map_tab.dart'; // 🗣️ Sesli telaffuz için
+
 
 class ModuleScreen extends StatefulWidget {
   final String state;
@@ -24,6 +28,16 @@ class _ModuleScreenState extends State<ModuleScreen> {
   void initState() {
     super.initState();
     fetchModuleData();
+  }
+
+  void navigateToPratices(){
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const MainPage(initialIndex: 2), // 👈 go to Self Learning tab
+      ),
+          (route) => false, // removes all previous routes
+    );
   }
 
   Future<void> fetchModuleData() async {
@@ -62,34 +76,14 @@ class _ModuleScreenState extends State<ModuleScreen> {
     }
   }
 
-  Future<void> _learnWord(String word, String type) async {
-    final prefs = await SharedPreferences.getInstance();
-    final String? token = prefs.getString('jwt_token');
-    if (token == null) return;
-
-    final response = await http.post(
-      Uri.parse("https://lingualandbackend-development.up.railway.app/vocabulary/learn-word"),
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": "Bearer $token",
-      },
-      body: jsonEncode({"word": word, "learning_type": type}),
-    );
-
-    if (response.statusCode == 201) {
-      setState(() {
-        wordStatus[word]![type] = true;
-      });
-    } else {
-      print("❌ Learn word failed: ${response.body}");
-    }
-  }
 
   Future<void> _speak(String text) async {
     await flutterTts.setLanguage("en-US");
     await flutterTts.setPitch(1.0);
     await flutterTts.speak(text);
   }
+
+
 
   bool get allWordsLearned {
     for (var status in wordStatus.values) {
@@ -189,25 +183,6 @@ class _ModuleScreenState extends State<ModuleScreen> {
 
                                   ),
                                 ),
-                              Row(
-                                children: [
-                                  Checkbox(
-                                    value: status["memorize"],
-                                    onChanged: status["memorize"]
-                                        ? null
-                                        : (_) => _learnWord(word, "memorize"),
-                                  ),
-                                  const Text("I memorized"),
-                                  const SizedBox(width: 16),
-                                  Checkbox(
-                                    value: status["pronounce"],
-                                    onChanged: status["pronounce"]
-                                        ? null
-                                        : (_) => _learnWord(word, "pronounce"),
-                                  ),
-                                  const Text("I pronounced"),
-                                ],
-                              ),
                             ],
                           ),
                         ),
@@ -216,12 +191,12 @@ class _ModuleScreenState extends State<ModuleScreen> {
                   ),
                 ),
                 ElevatedButton(
-                  onPressed: allWordsLearned ? _completeModule : null,
+                  onPressed: navigateToPratices,
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
-                  child: const Text("Complete Module"),
+                  child: const Text("Go To Practices"),
                 ),
                 const SizedBox(height: 16),
               ],

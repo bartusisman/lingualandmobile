@@ -10,7 +10,9 @@ import '../parent_dashboard/parent_dashboard_screen.dart';
 import '../settings/settings_screen.dart';
 
 class MainPage extends StatefulWidget {
-  const MainPage({Key? key}) : super(key: key);
+
+  final int initialIndex;
+  const MainPage({Key? key, this.initialIndex = 1}) : super(key: key); // default to Home tab
 
   @override
   _MainPageState createState() => _MainPageState();
@@ -26,6 +28,9 @@ class _MainPageState extends State<MainPage> {
   int _userAge = 0;
   int _userPoints = 0;
   bool _isLoading = true;
+
+
+
 
   final UserService _userService = UserService();
   final AuthService _authService = AuthService();
@@ -45,6 +50,7 @@ class _MainPageState extends State<MainPage> {
   @override
   void initState() {
     super.initState();
+    _selectedIndex = widget.initialIndex;
     _loadUserData();
   }
 
