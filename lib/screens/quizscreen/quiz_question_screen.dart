@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/quiz_practice_question.dart';
 import '../../services/quiz_question_service.dart';
 import '../../services/user_service.dart';
+import 'package:http/http.dart' as http;
 
 class QuizQuestionScreen extends StatefulWidget {
   const QuizQuestionScreen({super.key});
@@ -68,6 +69,25 @@ class _QuizQuestionScreenState extends State<QuizQuestionScreen> {
     }
   }
 
+
+  Future<void> _setQuizCompleted() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String? token = prefs.getString('jwt_token');
+
+      await http.post(
+        Uri.parse("https://lingualandbackend-development.up.railway.app/auth/set-quiz-wizard-done"),
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+      );
+
+    } catch (e) {
+      print("❌ Sync or fetch error: $e");
+    }
+  }
+
   void _handleOptionSelect(String value) {
     if (_selectedOption != null) return;
 
@@ -114,6 +134,10 @@ class _QuizQuestionScreenState extends State<QuizQuestionScreen> {
   Future<void> _goToNext() async {
     if (_currentQuestionIndex == _totalQuestions) {
       await _quizService.incrementUserPoints(_correctCount * 10);
+
+      if(_correctCount > 5){
+        _setQuizCompleted();
+      }
 
       // 🎉 Show congratulatory dialog
       await showDialog(

@@ -45,6 +45,7 @@ class _ModuleScreenState extends State<ModuleScreen> {
     final String? token = prefs.getString('jwt_token');
     if (token == null) return;
 
+    await _checkPracticeCompletion();
 
 
     final response = await http.get(
@@ -75,6 +76,36 @@ class _ModuleScreenState extends State<ModuleScreen> {
       print("❌ Error loading module data: ${response.body}");
     }
   }
+
+  Future<void> _checkPracticeCompletion() async {
+    final prefs = await SharedPreferences.getInstance();
+    final String? token = prefs.getString('jwt_token');
+    if (token == null) return;
+
+    final response = await http.get(
+      Uri.parse("https://lingualandbackend-development.up.railway.app/auth/get-is-module-practices-completed"),
+      headers: {
+        "Authorization": "Bearer $token",
+      },
+    );
+
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+
+      final isQuizDone = data["is_current_module_quiz_wizard_done"] ?? false;
+      final isHangmanPlayed = data["is_current_module_hangman_played"] ?? false;
+      final isFlappyDone = data["is_current_module_flappy_completed"] ?? false;
+
+      final allPracticesDone = isQuizDone && isHangmanPlayed && isFlappyDone;
+
+      if (allPracticesDone && allWordsLearned) {
+        await _completeModule();
+      }
+    } else {
+      print("❌ Error checking practice completion: ${response.body}");
+    }
+  }
+
 
 
   Future<void> _speak(String text) async {

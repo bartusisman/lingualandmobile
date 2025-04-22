@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flame/game.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'game_world.dart';
 import 'package:lingualandfrontend/services/pronounciation_game_service.dart';
-
+import 'package:http/http.dart' as http;
 class FlappyPronunciationGame extends StatefulWidget {
   final List<String> wordList;
 
@@ -58,6 +59,25 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
     );
   }
 
+  Future<void> _setFlappyCompleted() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String? token = prefs.getString('jwt_token');
+
+      await http.post(
+        Uri.parse("https://lingualandbackend-development.up.railway.app/auth/set-flappy-completed"),
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+      );
+
+    } catch (e) {
+      print("❌ Sync or fetch error: $e");
+    }
+  }
+
+
   @override
   void dispose() {
     _buttonAnimController.dispose();
@@ -66,6 +86,10 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
 
   void _handleGameComplete() {
     if (!mounted) return;
+
+    //call the function to set the flappy word completed
+    _setFlappyCompleted();
+
     showDialog(
       context: context,
       builder: (context) {

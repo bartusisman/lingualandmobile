@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'grid_background_painter.dart'; // Reuse the grid painter
 import 'hangman_game_screen.dart'; // To navigate back for 'Play Again'
-
+import 'package:http/http.dart' as http;
 class HangmanSummaryScreen extends StatelessWidget {
   final List<Map<String, dynamic>> sessionResults;
 
@@ -10,12 +11,41 @@ class HangmanSummaryScreen extends StatelessWidget {
     required this.sessionResults,
   });
 
+  Future<void> _setHangmanCompleted() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final String? token = prefs.getString('jwt_token');
+
+      await http.post(
+        Uri.parse("https://lingualandbackend-development.up.railway.app/auth/set-hangman-played"),
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
+      );
+
+    } catch (e) {
+      print("❌ Sync or fetch error: $e");
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     int totalWords = sessionResults.length;
     int correctWords = sessionResults.where((r) => r['guessed'] == true).length;
     int totalMistakes =
         sessionResults.fold(0, (sum, r) => sum + (r['mistakes'] as int));
+
+    //if more than half is correct send a request to the endpoint for setting the hangman game of the current module completed
+
+    if (correctWords >= (totalWords / 2)) {
+      // Call _setHangmanCompleted, but avoid doing it on every rebuild
+      // Use addPostFrameCallback to ensure it only fires once
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _setHangmanCompleted();
+      });
+    }
+
 
     return Scaffold(
       appBar: AppBar(
