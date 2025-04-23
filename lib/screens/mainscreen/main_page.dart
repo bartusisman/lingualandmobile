@@ -138,25 +138,6 @@ class _MainPageState extends State<MainPage> {
         backgroundColor: Colors.deepPurple,
         elevation: 2,
         actions: [
-          IconButton(
-            icon: Icon(_isDarkMode ? Icons.light_mode : Icons.dark_mode),
-            onPressed: _toggleTheme,
-            tooltip:
-                _isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode',
-          ),
-          IconButton(
-            icon: const Icon(Icons.notifications),
-            onPressed: () {
-              // Show notifications
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('No new notifications'),
-                  duration: Duration(seconds: 2),
-                ),
-              );
-            },
-            tooltip: 'Notifications',
-          ),
           const SizedBox(width: 8),
           Padding(
             padding: const EdgeInsets.only(right: 16.0),
@@ -339,42 +320,6 @@ class _MainPageState extends State<MainPage> {
                 Navigator.pop(context);
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.videogame_asset),
-              title: const Text('Games'),
-              selected: _selectedIndex == 1,
-              onTap: () {
-                _onItemTapped(1);
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.book),
-              title: const Text('Self Learning'),
-              selected: _selectedIndex == 2,
-              onTap: () {
-                _onItemTapped(2);
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.chat),
-              title: const Text('AI Assistant'),
-              selected: _selectedIndex == 3,
-              onTap: () {
-                _onItemTapped(3);
-                Navigator.pop(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.map),
-              title: const Text('Language Map'),
-              selected: _selectedIndex == 4,
-              onTap: () {
-                _onItemTapped(4);
-                Navigator.pop(context);
-              },
-            ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.settings),
@@ -405,15 +350,6 @@ class _MainPageState extends State<MainPage> {
               ),
             ],
 
-
-            ListTile(
-              leading: const Icon(Icons.help),
-              title: const Text('Help & Support'),
-              onTap: () {
-                Navigator.pop(context);
-                // Navigate to help page
-              },
-            ),
             ListTile(
               leading: const Icon(Icons.exit_to_app),
               title: const Text('Logout'),

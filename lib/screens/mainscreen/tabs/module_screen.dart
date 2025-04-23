@@ -103,7 +103,7 @@ class _ModuleScreenState extends State<ModuleScreen> {
 
   Future<void> _checkPracticeCompletion() async {
     print("practice completion is checked");
-    await _resetModuleProgress();
+   // await _resetModuleProgress();
     final prefs = await SharedPreferences.getInstance();
     final String? token = prefs.getString('jwt_token');
     if (token == null) return;
@@ -125,7 +125,7 @@ class _ModuleScreenState extends State<ModuleScreen> {
       final allPracticesDone = isQuizDone && isHangmanPlayed && isFlappyDone;
 
       if (allPracticesDone && allWordsLearned) {
-
+        await _resetModuleProgress();
         await _completeModule();
       }
     } else {
