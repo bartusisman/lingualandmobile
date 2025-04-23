@@ -41,43 +41,69 @@ class _ModuleScreenState extends State<ModuleScreen> {
   }
 
   Future<void> fetchModuleData() async {
+    try {
+      final prefs  = await SharedPreferences.getInstance();
+      final token  = prefs.getString('jwt_token');
+      if (token == null) return;
+
+      final response = await http.get(
+        Uri.parse(
+          'https://lingualandbackend-development.up.railway.app/vocabulary/get-words-by-state?state=${widget.state}',
+        ),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      print('A request to fetch the words of a state module is sent');
+
+      if (response.statusCode == 200) {
+        final data         = jsonDecode(response.body);
+        final List wordsDb = data['words'] ?? [];   // guard null
+        setState(() {
+          moduleName = data['module_name'] ?? '';
+          for (final wordEntry in wordsDb) {
+            final word = wordEntry['word'] as String? ?? '';
+            final img  = wordEntry['image_url'] ??
+                'https://source.unsplash.com/300x300/?$word';
+            words.add(word);
+            wordStatus[word] = {
+              'memorize' : wordEntry['is_memorized']  ?? false,
+              'pronounce': wordEntry['is_pronounced'] ?? false,
+              'image_url': img,
+            };
+          }
+          isLoading = false;
+        });
+      } else {
+        print('❌ Error loading module data: ${response.body}');
+      }
+    } catch (e, st) {
+      print('💥 fetchModuleData failed: $e');
+      print(st);
+    } finally {
+      // Always reached, even if an exception occurred above
+      await _checkPracticeCompletion();
+    }
+  }
+
+
+  Future<void> _resetModuleProgress() async {
+    print("reset module progress is called");
     final prefs = await SharedPreferences.getInstance();
     final String? token = prefs.getString('jwt_token');
     if (token == null) return;
-
-    await _checkPracticeCompletion();
-
-
-    final response = await http.get(
-      Uri.parse("https://lingualandbackend-development.up.railway.app/vocabulary/get-words-by-state?state=${widget.state}"),
+    final response = await http.post(
+      Uri.parse("https://lingualandbackend-development.up.railway.app/vocabulary/reset-module-progress"),
       headers: {
         "Authorization": "Bearer $token",
       },
     );
-    print("A request to fetch the words of a state module is sent");
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      final List fetchedWords = data['words'];
-      setState(() {
-        moduleName = data['module_name'];
-        for (var wordEntry in fetchedWords) {
-          final word = wordEntry['word'];
-          words.add(word);
-          final fallbackImage = "https://source.unsplash.com/300x300/?$word";
-          wordStatus[word] = {
-            "memorize": wordEntry['is_memorized'] as bool? ?? false,
-            "pronounce": wordEntry['is_pronounced'] as bool? ?? false,
-            "image_url": wordEntry['image_url'] ?? fallbackImage,
-          };
-        }
-        isLoading = false;
-      });
-    } else {
-      print("❌ Error loading module data: ${response.body}");
-    }
+
+    print(response.body);
+
   }
 
   Future<void> _checkPracticeCompletion() async {
+    print("practice completion is checked");
+    await _resetModuleProgress();
     final prefs = await SharedPreferences.getInstance();
     final String? token = prefs.getString('jwt_token');
     if (token == null) return;
@@ -99,6 +125,7 @@ class _ModuleScreenState extends State<ModuleScreen> {
       final allPracticesDone = isQuizDone && isHangmanPlayed && isFlappyDone;
 
       if (allPracticesDone && allWordsLearned) {
+
         await _completeModule();
       }
     } else {
