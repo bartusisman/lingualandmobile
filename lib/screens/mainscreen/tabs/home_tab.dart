@@ -9,40 +9,51 @@ class HomeTab extends StatefulWidget {
   const HomeTab({Key? key}) : super(key: key);
 
   @override
-  State<HomeTab> createState() => _HomeTabState();
+  State<HomeTab> createState() => HomeTabState();
 }
 
-class _HomeTabState extends State<HomeTab> {
+class HomeTabState extends State<HomeTab> {
+  // ───────────────────────── State ─────────────────────────
   String moduleName = "Loading...";
   int userScore = 0;
   int unlockedStatesCount = 0;
   String lastUnlockedState = "None";
+
   final UserService _userService = UserService();
 
-  @override
-  void initState() {
-    super.initState();
+  // ──────────────────── Refresh logic ─────────────────────
+  void refreshData() {
+    print("refresh data is called");
     fetchModuleName();
     fetchMapData();
   }
 
+  // ───────────────────── Lifecycle ────────────────────────
+  @override
+  void initState() {
+    super.initState();
+    refreshData();
+  }
+
+  // ────────────────────── Fetchers ────────────────────────
   Future<void> fetchModuleName() async {
-    String? module = await _userService.getCurrentModule();
-    int? score = await _userService.getUserPoints();
+    final module = await _userService.getCurrentModule();
+    final score  = await _userService.getUserPoints();
     setState(() {
       moduleName = module ?? "Error loading module";
-      userScore = score ?? 0;
+      userScore  = score  ?? 0;
     });
   }
 
   Future<void> fetchMapData() async {
-    // TODO: Implement actual map data fetching
+    // TODO: Replace placeholders with real service calls.
     setState(() {
-      unlockedStatesCount = 3; // Placeholder
-      lastUnlockedState = "California"; // Placeholder
+      unlockedStatesCount = 3;
+      lastUnlockedState   = "California";
     });
   }
 
+  // ─────────────────────── UI ─────────────────────────────
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
@@ -50,47 +61,34 @@ class _HomeTabState extends State<HomeTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header with solid purple background
+          // Header
           WelcomeHeader(currentModule: moduleName),
 
-          // Background color for the rest of the page
+          // Main body
           Container(
             color: Colors.grey[50],
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Score card
                 ScoreCard(score: userScore),
-
                 const SizedBox(height: 24),
 
-                // Your Progress section
                 const Padding(
                   padding: EdgeInsets.fromLTRB(16, 8, 16, 8),
                   child: Text(
                     "Your Progress",
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                 ),
 
-                // Map preview card
                 MapPreviewCard(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const MapTab(),
-                      ),
-                    );
-                  },
                   unlockedStatesCount: unlockedStatesCount,
                   lastUnlockedState: lastUnlockedState,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const MapTab()),
+                  ),
                 ),
-
-                // Add extra padding at the bottom for scrolling
                 const SizedBox(height: 32),
               ],
             ),

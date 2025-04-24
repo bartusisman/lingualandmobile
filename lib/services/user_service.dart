@@ -77,6 +77,7 @@ class UserService {
   // Get user points/score
   Future<int> getUserPoints() async {
     try {
+      print("will call user profile");
       final userData = await getUserProfile();
       if (userData != null && !userData.containsKey('error')) {
         return userData['points'] ?? 0;
