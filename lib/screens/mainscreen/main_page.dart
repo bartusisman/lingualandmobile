@@ -126,16 +126,6 @@ class _MainPageState extends State<MainPage> {
         title: Text(_titles[_selectedIndex]),
         backgroundColor: Colors.deepPurple,
         actions: [
-          IconButton(
-            icon: Icon(_isDarkMode ? Icons.light_mode : Icons.dark_mode),
-            onPressed: _toggleTheme,
-          ),
-          IconButton(
-            icon: const Icon(Icons.notifications),
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('No new notifications')),
-            ),
-          ),
           const SizedBox(width: 8),
           Padding(
             padding: const EdgeInsets.only(right: 16),
@@ -151,8 +141,98 @@ class _MainPageState extends State<MainPage> {
           ),
         ],
       ),
-      drawer: _buildDrawer(),
-      body: IndexedStack(index: _selectedIndex, children: _pages),
+      drawer: Drawer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            UserAccountsDrawerHeader(
+              accountName: Text(_username),
+              accountEmail: Text(_userEmail),
+              currentAccountPicture: CircleAvatar(
+                backgroundColor: Colors.white,
+                child: Text(
+                  _username.isNotEmpty
+                      ? _username.substring(0, 1).toUpperCase()
+                      : "U",
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.deepPurple,
+                  ),
+                ),
+              ),
+              decoration: const BoxDecoration(
+                color: Colors.deepPurple,
+              ),
+              otherAccountsPictures: [
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    _userLevel,
+                    style: const TextStyle(
+                      color: Colors.deepPurple,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 10,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            ListTile(
+              leading: const Icon(Icons.home),
+              title: const Text('Home'),
+              selected: _selectedIndex == 0,
+              onTap: () {
+                _onItemTapped(0);
+                Navigator.pop(context);
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.settings),
+              title: const Text('Settings'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const SettingsScreen(),
+                  ),
+                );
+              },
+            ),
+            if (_userType != 'child') ...[
+              ListTile(
+                leading: const Icon(Icons.family_restroom),
+                title: const Text('Parent Dashboard'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ParentDashboardPage(),
+                    ),
+                  );
+                },
+              ),
+            ],
+
+            ListTile(
+              leading: const Icon(Icons.exit_to_app),
+              title: const Text('Logout'),
+              onTap: _logout,
+            ),
+          ],
+        ),
+      ),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: _pages,
+      ),
       bottomNavigationBar: CustomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: _onItemTapped,
