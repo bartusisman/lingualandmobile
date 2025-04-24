@@ -19,7 +19,7 @@ class GamePreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -39,7 +39,7 @@ class GamePreviewCard extends StatelessWidget {
           children: [
             // Square image/icon container
             Container(
-              width: 100,
+              width: 70,
               height: 100,
               decoration: BoxDecoration(
                 color: color.withOpacity(0.2),
@@ -60,7 +60,7 @@ class GamePreviewCard extends StatelessWidget {
             // Content area
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

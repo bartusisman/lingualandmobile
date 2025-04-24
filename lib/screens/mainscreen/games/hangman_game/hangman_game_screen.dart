@@ -219,22 +219,30 @@ class _HangmanGameScreenState extends State<HangmanGameScreen> {
     } else {
       // Game Content
       bodyContent = Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.center,
-          children: <Widget>[
+          children: [
+            // ▸ Top section
             Column(
               children: [
                 Text(
                   'Lives Remaining: ${_maxLives - _incorrectGuesses}',
                   style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.redAccent.shade700),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.redAccent.shade700,
+                  ),
                 ),
                 const SizedBox(height: 10),
-                HangmanFigure(incorrectGuesses: _incorrectGuesses, size: 180),
+
+                // Make the figure adapt to screen height
+                LayoutBuilder(
+                  builder: (ctx, constraints) => HangmanFigure(
+                    incorrectGuesses: _incorrectGuesses,
+                    size: min(180.0, constraints.maxHeight * 0.25),
+                  ),
+                ),
                 const SizedBox(height: 20),
                 HiddenWord(
                   key: ValueKey(_wordToGuess),
@@ -243,13 +251,18 @@ class _HangmanGameScreenState extends State<HangmanGameScreen> {
                 ),
               ],
             ),
-            Keyboard(
-              key: ValueKey(_wordToGuess + _guessedLetters.toString()),
-              onLetterPressed: (_gameWon || _gameLost || _sessionEnded)
-                  ? (_) {}
-                  : _handleGuess,
-              guessedLetters: _guessedLetters,
-              wordToGuess: _wordToGuess,
+
+            const SizedBox(height: 2),
+
+            // ▸ Keyboard takes **only the remaining space**
+            Expanded(
+              child: Keyboard(
+                key: ValueKey(_wordToGuess + _guessedLetters.toString()),
+                onLetterPressed:
+                (_gameWon || _gameLost || _sessionEnded) ? (_) {} : _handleGuess,
+                guessedLetters: _guessedLetters,
+                wordToGuess: _wordToGuess,
+              ),
             ),
           ],
         ),

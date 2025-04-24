@@ -46,8 +46,8 @@ class Keyboard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Wrap(
       alignment: WrapAlignment.center,
-      spacing: 6.0,
-      runSpacing: 6.0,
+      spacing: 16.0,
+      runSpacing: 1.0,
       children: _alphabet.map((letter) {
         final bool alreadyGuessed = guessedLetters.contains(letter);
 
@@ -64,7 +64,7 @@ class Keyboard extends StatelessWidget {
           style: ElevatedButton.styleFrom(
             backgroundColor: buttonColor,
             foregroundColor: textColor,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             textStyle:
                 const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             shape: RoundedRectangleBorder(
