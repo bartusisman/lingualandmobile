@@ -46,6 +46,8 @@ class _MapTabState extends State<MapTab> {
     super.initState();
     _syncAndFetchStates();
 
+    
+
     // After the first frame: zoom so that the USA fits.
     WidgetsBinding.instance.addPostFrameCallback((_) => _fitUsa());
   }
@@ -274,10 +276,29 @@ class _MapTabState extends State<MapTab> {
       .join(' ');
 
   /// ───────────────────────── UI helpers ─────────────────────────
-  void _fitUsa() => _mapController.fitBounds(
-    _usaBounds,
-    options: const FitBoundsOptions(padding: EdgeInsets.all(12)),
-  );
+  void _fitUsa({int retry = 0}) {
+  try {
+    _mapController.fitBounds(
+      _usaBounds,
+      options: const FitBoundsOptions(padding: EdgeInsets.all(12)),
+    );
+    debugPrint('✅ fitBounds çağrıldı!');
+  } catch (e) {
+    debugPrint('❌ MapController henüz hazır değil (deneme: $retry): $e');
+
+    if (retry < 10) {
+      // Max 10 defa dene, her 100ms'de bir
+      Future.delayed(const Duration(milliseconds: 100), () {
+        _fitUsa(retry: retry + 1);
+      });
+    } else {
+      debugPrint('⛔ fitBounds çağrısı 10 kez denendi ama controller hâlâ hazır değil.');
+    }
+  }
+}
+
+
+
 
   void _onStateTap(String name) async {
     if (!unlockedStates.contains(name) && !completedStates.contains(name)) {
