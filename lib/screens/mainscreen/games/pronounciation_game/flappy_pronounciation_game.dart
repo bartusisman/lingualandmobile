@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'game_world.dart';
 import 'package:lingualandfrontend/services/pronounciation_game_service.dart';
 import 'package:http/http.dart' as http;
+
 class FlappyPronunciationGame extends StatefulWidget {
   final List<String> wordList;
 
@@ -25,10 +26,12 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
   late int _totalHoles;
   final PronunciationGameService _gameService = PronunciationGameService();
   late AnimationController _buttonAnimController;
+  bool _isRecognizing = false;
 
   @override
   void initState() {
     super.initState();
+    _initSpeechRecognition();
 
     if (widget.wordList.isEmpty) {
       print("Error: FlappyPronunciationGame received empty word list!");
@@ -59,28 +62,32 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
     );
   }
 
+  Future<void> _initSpeechRecognition() async {
+    await _gameService.initialize();
+  }
+
   Future<void> _setFlappyCompleted() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final String? token = prefs.getString('jwt_token');
 
       await http.post(
-        Uri.parse("https://lingualandbackend-development.up.railway.app/auth/set-flappy-completed"),
+        Uri.parse(
+            "https://lingualandbackend-development.up.railway.app/auth/set-flappy-completed"),
         headers: {
           "Content-Type": "application/json",
           "Authorization": "Bearer $token",
         },
       );
-
     } catch (e) {
       print("❌ Sync or fetch error: $e");
     }
   }
 
-
   @override
   void dispose() {
     _buttonAnimController.dispose();
+    _gameService.stop();
     super.dispose();
   }
 
@@ -124,10 +131,67 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
     );
   }
 
-  void _handleMicTap() {
-    if (!mounted) return;
+  Future<void> _handleMicTap() async {
+    if (_isRecognizing) return;
+
+    setState(() {
+      _isRecognizing = true;
+    });
+
     _buttonAnimController.forward(from: 0);
-    _gameWorld.togglePassingState(true);
+
+    // Show listening indicator
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Listening...'),
+        duration: Duration(seconds: 1),
+      ),
+    );
+
+    try {
+      String currentWord = "error";
+      if (_currentHoleIndex < widget.wordList.length) {
+        currentWord = widget.wordList[_currentHoleIndex];
+      } else if (widget.wordList.isNotEmpty) {
+        currentWord = widget.wordList.last;
+      }
+
+      final bool isCorrect = await _gameService.checkPronunciation(currentWord);
+
+      if (mounted) {
+        // Show feedback to the user
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(isCorrect
+                ? 'Good job! Correct pronunciation.'
+                : 'Try again! Incorrect pronunciation.'),
+            backgroundColor: isCorrect ? Colors.green : Colors.red,
+            duration: const Duration(seconds: 1),
+          ),
+        );
+
+        // Only allow passing if correctly pronounced
+        if (isCorrect) {
+          _gameWorld.togglePassingState(true);
+        }
+      }
+    } catch (e) {
+      print('Error checking pronunciation: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRecognizing = false;
+        });
+      }
+    }
   }
 
   @override
@@ -250,29 +314,27 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
                   child: child,
                 );
               },
-              child: Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: (_isPassing ? Colors.green : Colors.red)
-                          .withOpacity(0.4),
-                      blurRadius: 12,
-                      spreadRadius: 4,
-                    ),
-                  ],
-                ),
-                child: ElevatedButton(
-                  onPressed: _handleMicTap,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor:
-                        _isPassing ? Colors.green : Colors.redAccent,
-                    foregroundColor: Colors.white,
-                    shape: const CircleBorder(),
-                    padding: const EdgeInsets.all(20),
-                    elevation: 8,
+              child: GestureDetector(
+                onTap: _handleMicTap,
+                child: Container(
+                  width: 70,
+                  height: 70,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _isRecognizing ? Colors.redAccent : Colors.red,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
-                  child: const Icon(Icons.mic, color: Colors.white, size: 36),
+                  child: Icon(
+                    _isRecognizing ? Icons.mic : Icons.mic_none,
+                    color: Colors.white,
+                    size: 35,
+                  ),
                 ),
               ),
             ),

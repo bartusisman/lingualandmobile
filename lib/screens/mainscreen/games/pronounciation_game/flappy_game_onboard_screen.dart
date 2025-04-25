@@ -4,6 +4,7 @@ import '../../../../services/vocabulary_service.dart'; // Import service
 import '../hangman_game/hangman_words.dart'
     as fallback_words; // Import fallback
 import './grid_background_painter.dart'; // Import painter
+import 'package:permission_handler/permission_handler.dart';
 
 class FlappyGameOnboardScreen extends StatefulWidget {
   // No longer needs wordList in constructor
@@ -17,11 +18,39 @@ class FlappyGameOnboardScreen extends StatefulWidget {
 class _FlappyGameOnboardScreenState extends State<FlappyGameOnboardScreen> {
   final VocabularyService _vocabularyService = VocabularyService();
   Future<List<String>>? _wordsFuture;
+  bool _permissionsGranted = false;
 
   @override
   void initState() {
     super.initState();
     _wordsFuture = _fetchWords(); // Fetch words on init
+    _checkPermissions();
+  }
+
+  Future<void> _checkPermissions() async {
+    final microphoneStatus = await Permission.microphone.status;
+    final speechStatus = await Permission.speech.status;
+
+    setState(() {
+      _permissionsGranted =
+          microphoneStatus.isGranted && speechStatus.isGranted;
+    });
+
+    if (!_permissionsGranted) {
+      _requestPermissions();
+    }
+  }
+
+  Future<void> _requestPermissions() async {
+    Map<Permission, PermissionStatus> statuses = await [
+      Permission.microphone,
+      Permission.speech,
+    ].request();
+
+    setState(() {
+      _permissionsGranted = statuses[Permission.microphone]!.isGranted &&
+          statuses[Permission.speech]!.isGranted;
+    });
   }
 
   Future<List<String>> _fetchWords() async {

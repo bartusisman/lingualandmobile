@@ -1,8 +1,5 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flame/game.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:record/record.dart';
 import 'package:flutter/foundation.dart';
 import 'game_world.dart';
 import '../../../../services/pronounciation_game_service.dart';
@@ -28,11 +25,7 @@ class _PronunciationGameLauncherState extends State<PronunciationGameLauncher> {
   bool _isPassing = false;
   bool _gameComplete = false;
   bool _forceCorrect = false;
-  bool _isRecording = false;
-
-  // Audio recording
-  final _audioRecorder = AudioRecorder();
-  String? _recordingPath;
+  bool _isRecognizing = false;
 
   // Pronunciation service
   final _pronunciationService = PronunciationGameService();
@@ -41,22 +34,22 @@ class _PronunciationGameLauncherState extends State<PronunciationGameLauncher> {
   void initState() {
     super.initState();
     _initGame();
-    _initAudioRecorder();
+    _initSpeechRecognition();
   }
 
   @override
   void dispose() {
-    _audioRecorder.dispose();
+    _pronunciationService.stop();
     super.dispose();
   }
 
-  Future<void> _initAudioRecorder() async {
-    final status = await _audioRecorder.hasPermission();
-    if (!status) {
+  Future<void> _initSpeechRecognition() async {
+    bool available = await _pronunciationService.initialize();
+    if (!available) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Microphone permission is required for this game'),
+            content: Text('Speech recognition not available on this device'),
             backgroundColor: Colors.red,
           ),
         );
@@ -85,97 +78,47 @@ class _PronunciationGameLauncherState extends State<PronunciationGameLauncher> {
     );
   }
 
-  Future<void> _startRecording() async {
-    try {
-      if (await _audioRecorder.hasPermission()) {
-        // Prepare recording path
-        final directory = await getTemporaryDirectory();
-        _recordingPath =
-            '${directory.path}/pronunciation_${DateTime.now().millisecondsSinceEpoch}.m4a';
+  Future<void> _checkPronunciation() async {
+    if (_isRecognizing) return;
 
-        // Configure audio recording
-        await _audioRecorder.start(
-          RecordConfig(
-            encoder: AudioEncoder.aacLc,
-            bitRate: 128000,
-            sampleRate: 44100,
+    setState(() {
+      _isRecognizing = true;
+    });
+
+    // Show feedback to user
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Listening...'),
+        duration: Duration(seconds: 1),
+      ),
+    );
+
+    try {
+      // In debug mode, use the toggle switch
+      if (kDebugMode && _forceCorrect) {
+        // Show feedback to the user
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Debug mode: Correct pronunciation'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 1),
           ),
-          path: _recordingPath!,
         );
 
+        // Set the passing state based on the toggle
+        _gameWorld.togglePassingState(true);
         setState(() {
-          _isRecording = true;
+          _isRecognizing = false;
         });
-      }
-    } catch (e) {
-      print('Error starting recording: $e');
-    }
-  }
-
-  Future<void> _stopRecording() async {
-    try {
-      final path = await _audioRecorder.stop();
-      setState(() {
-        _isRecording = false;
-        _recordingPath = path;
-      });
-
-      if (path != null) {
-        await _checkPronunciation(path);
-      }
-    } catch (e) {
-      print('Error stopping recording: $e');
-      setState(() {
-        _isRecording = false;
-      });
-    }
-  }
-
-  Future<void> _checkPronunciation(String audioPath) async {
-    // Show loading indicator
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Checking pronunciation...'),
-          duration: Duration(milliseconds: 800),
-        ),
-      );
-    }
-
-    try {
-      // In test mode, use the toggle switch
-      if (kDebugMode) {
-        bool isCorrect = _forceCorrect;
-
-        // Show feedback to the user
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(isCorrect
-                  ? 'Good job! Correct pronunciation.'
-                  : 'Try again! Incorrect pronunciation.'),
-              backgroundColor: isCorrect ? Colors.green : Colors.red,
-              duration: const Duration(seconds: 1),
-            ),
-          );
-        }
-
-        // Set the passing state based on the pronunciation check
-        _gameWorld.togglePassingState(isCorrect);
         return;
       }
 
-      // In production, use the actual pronunciation service
-      final result = await _pronunciationService.checkPronunciation(
-        File(audioPath),
+      // Check pronunciation
+      final bool isCorrect = await _pronunciationService.checkPronunciation(
         widget.wordToPronounce,
       );
 
-      if (result != null && mounted) {
-        // Check if pronunciation was correct (you'll need to adjust this based on your API response)
-        final bool isCorrect = result['correct'] == true ||
-            (result['score'] != null && result['score'] > 0.7);
-
+      if (mounted) {
         // Show feedback to the user
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -189,14 +132,6 @@ class _PronunciationGameLauncherState extends State<PronunciationGameLauncher> {
 
         // Set the passing state based on the pronunciation check
         _gameWorld.togglePassingState(isCorrect);
-      } else if (mounted) {
-        // Handle error
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Error checking pronunciation. Please try again.'),
-            backgroundColor: Colors.red,
-          ),
-        );
       }
     } catch (e) {
       print('Error checking pronunciation: $e');
@@ -208,15 +143,17 @@ class _PronunciationGameLauncherState extends State<PronunciationGameLauncher> {
           ),
         );
       }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRecognizing = false;
+        });
+      }
     }
   }
 
   void _handleMicTap() {
-    if (_isRecording) {
-      _stopRecording();
-    } else {
-      _startRecording();
-    }
+    _checkPronunciation();
   }
 
   @override
@@ -308,10 +245,10 @@ class _PronunciationGameLauncherState extends State<PronunciationGameLauncher> {
                       onTap: _handleMicTap,
                       child: AnimatedContainer(
                         duration: Duration(milliseconds: 300),
-                        width: _isRecording ? 90 : 80,
-                        height: _isRecording ? 90 : 80,
+                        width: _isRecognizing ? 90 : 80,
+                        height: _isRecognizing ? 90 : 80,
                         decoration: BoxDecoration(
-                          color: _isRecording ? Colors.redAccent : Colors.red,
+                          color: _isRecognizing ? Colors.redAccent : Colors.red,
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
@@ -322,9 +259,9 @@ class _PronunciationGameLauncherState extends State<PronunciationGameLauncher> {
                           ],
                         ),
                         child: Icon(
-                          _isRecording ? Icons.stop : Icons.mic,
+                          _isRecognizing ? Icons.mic : Icons.mic_none,
                           color: Colors.white,
-                          size: _isRecording ? 42 : 36,
+                          size: _isRecognizing ? 42 : 36,
                         ),
                       ),
                     ),

@@ -1,36 +1,74 @@
-import 'dart:io';
-import 'package:dio/dio.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 class PronunciationGameService {
-  final Dio _dio = Dio(BaseOptions(
-    baseUrl: 'https://lingualandbackend-development.up.railway.app/pronounciation',  // Adjust for your backend
-    headers: {"Content-Type": "multipart/form-data"},
-  ));
+  final SpeechToText _speechToText = SpeechToText();
+  bool _isInitialized = false;
 
-  Future<Map<String, dynamic>?> checkPronunciation(File audioFile, String word) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('jwt_token');
+  /// Initialize the speech recognition service
+  Future<bool> initialize() async {
+    if (_isInitialized) return true;
 
-      if (token == null) {
-        return {"error": "No authentication token found."};
+    _isInitialized = await _speechToText.initialize(
+      onError: (error) => print('Speech recognition error: $error'),
+      onStatus: (status) => print('Speech recognition status: $status'),
+    );
+
+    return _isInitialized;
+  }
+
+  /// Check if the spoken text matches the target word
+  /// Returns true if the words match (case-insensitive)
+  Future<bool> checkPronunciation(String targetWord) async {
+    if (!_isInitialized) {
+      bool initialized = await initialize();
+      if (!initialized) {
+        print('Could not initialize speech recognition');
+        return false;
       }
+    }
 
-      FormData formData = FormData.fromMap({
-        "audio": await MultipartFile.fromFile(audioFile.path, filename: "audio.mp3"),
-        "word": word,
-      });
+    // Start listening
+    bool recognitionResult = false;
 
-      Response response = await _dio.post(
-        '/game',
-        options: Options(headers: {"Authorization": "Bearer $token"}),
-        data: formData,
-      );
+    await _speechToText.listen(
+      onResult: (result) {
+        // Use the most recent recognized words for comparison
+        String recognizedText = result.recognizedWords.toLowerCase().trim();
+        String target = targetWord.toLowerCase().trim();
 
-      return response.data;
-    } catch (e) {
-      return {"error": "Error checking pronunciation: $e"};
+        // Simple string comparison
+        recognitionResult = recognizedText == target;
+
+        // For better user experience, also match if the recognized text contains the target word
+        if (!recognitionResult && recognizedText.contains(target)) {
+          recognitionResult = true;
+        }
+
+        print(
+            'Recognized: "$recognizedText", Target: "$target", Match: $recognitionResult');
+      },
+      listenFor: Duration(seconds: 5),
+      pauseFor: Duration(seconds: 3),
+      cancelOnError: true,
+      partialResults: true,
+    );
+
+    // Wait for the speech recognition to complete
+    await Future.delayed(Duration(seconds: 5));
+
+    // Stop listening
+    await _speechToText.stop();
+
+    return recognitionResult;
+  }
+
+  /// Stop speech recognition if it's active
+  Future<void> stop() async {
+    if (_speechToText.isListening) {
+      await _speechToText.stop();
     }
   }
+
+  /// Check if speech recognition is currently active
+  bool get isListening => _speechToText.isListening;
 }

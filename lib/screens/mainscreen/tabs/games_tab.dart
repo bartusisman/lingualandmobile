@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../games/pronunciation_onboard.dart';
+import '../games/pronounciation_game/flappy_game_onboard_screen.dart';
 import '../games/image_word_tab.dart';
 
 class GamesTab extends StatelessWidget {
@@ -37,7 +37,7 @@ class GamesTab extends StatelessWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const PronunciationOnboard(),
+                          builder: (context) => const FlappyGameOnboardScreen(),
                         ),
                       );
                     },
@@ -86,7 +86,11 @@ class GamesTab extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 48, color: color),
+              Icon(
+                icon,
+                size: 48,
+                color: color,
+              ),
               const SizedBox(height: 12),
               Text(
                 title,
@@ -99,7 +103,10 @@ class GamesTab extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 description,
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey,
+                ),
                 textAlign: TextAlign.center,
               ),
             ],
