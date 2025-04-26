@@ -1218,47 +1218,113 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
                 height: 100,
                 padding: const EdgeInsets.symmetric(vertical: 8.0),
                 decoration: BoxDecoration(
-                  color: Colors.grey[200],
+                  color: Colors.grey[100],
                   borderRadius: BorderRadius.circular(8),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
                 ),
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _wordList.length,
-                  itemBuilder: (context, index) {
-                    return Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 8.0),
-                      padding: const EdgeInsets.all(12.0),
-                      decoration: BoxDecoration(
-                        color: index == _currentWordIndex
-                            ? Colors.purple
-                            : index < _currentWordIndex
-                                ? Colors.green
-                                : Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        _wordList[index],
-                        style: TextStyle(
-                          color: index == _currentWordIndex ||
-                                  index < _currentWordIndex
-                              ? Colors.white
-                              : Colors.black,
-                          fontWeight: index == _currentWordIndex
-                              ? FontWeight.bold
-                              : FontWeight.normal,
-                          fontSize: 16,
+                child: Stack(
+                  children: [
+                    // Road with connecting lines
+                    Positioned.fill(
+                      child: CustomPaint(
+                        painter: RoadPainter(
+                          wordCount: _wordList.length,
+                          currentIndex: _currentWordIndex,
                         ),
                       ),
-                    );
-                  },
+                    ),
+                    // Words in circles
+                    AnimatedList(
+                      key: GlobalKey<AnimatedListState>(),
+                      scrollDirection: Axis.horizontal,
+                      initialItemCount: _wordList.length - _currentWordIndex,
+                      itemBuilder: (context, index, animation) {
+                        // Calculate the actual index in the word list
+                        final actualIndex = index + _currentWordIndex;
+
+                        // Only show current and future words
+                        if (actualIndex < _currentWordIndex) {
+                          return const SizedBox.shrink();
+                        }
+
+                        return SlideTransition(
+                          position: animation.drive(
+                            Tween<Offset>(
+                              begin: const Offset(1.0, 0.0),
+                              end: Offset.zero,
+                            ).chain(CurveTween(curve: Curves.easeOutCubic)),
+                          ),
+                          child: Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 15.0),
+                            child: Center(
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  // Word in circle
+                                  Container(
+                                    width: 60,
+                                    height: 60,
+                                    decoration: BoxDecoration(
+                                      color: actualIndex == _currentWordIndex
+                                          ? Colors.purple
+                                          : actualIndex < _currentWordIndex
+                                              ? Colors.green
+                                              : Colors.white,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.grey.withOpacity(0.3),
+                                        width: 2,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withOpacity(0.1),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      _wordList[actualIndex],
+                                      style: TextStyle(
+                                        color: actualIndex ==
+                                                    _currentWordIndex ||
+                                                actualIndex < _currentWordIndex
+                                            ? Colors.white
+                                            : Colors.black,
+                                        fontWeight:
+                                            actualIndex == _currentWordIndex
+                                                ? FontWeight.bold
+                                                : FontWeight.normal,
+                                        fontSize: 14,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                  // Word number
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${actualIndex + 1}',
+                                    style: TextStyle(
+                                      color: Colors.grey[700],
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1372,5 +1438,77 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
         borderRadius: BorderRadius.circular(size / 2),
       ),
     );
+  }
+}
+
+class RoadPainter extends CustomPainter {
+  final int wordCount;
+  final int currentIndex;
+
+  RoadPainter({
+    required this.wordCount,
+    required this.currentIndex,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double roadWidth = size.width;
+    final double roadHeight = 10.0;
+    final double roadY = size.height / 2;
+
+    // Paint for the road background
+    final roadPaint = Paint()
+      ..color = Colors.grey.shade300
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = roadHeight
+      ..strokeCap = StrokeCap.round;
+
+    // Paint for the completed road
+    final completedRoadPaint = Paint()
+      ..color = Colors.green.shade400
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = roadHeight
+      ..strokeCap = StrokeCap.round;
+
+    // Draw the main road line
+    canvas.drawLine(
+      Offset(0, roadY),
+      Offset(roadWidth, roadY),
+      roadPaint,
+    );
+
+    // Calculate word position spacing
+    final wordSpacing = roadWidth / (wordCount + 1);
+
+    // Draw the road completion based on current index
+    if (currentIndex > 0) {
+      final completedWidth = wordSpacing * (currentIndex + 1);
+      canvas.drawLine(
+        Offset(0, roadY),
+        Offset(completedWidth, roadY),
+        completedRoadPaint,
+      );
+    }
+
+    // Draw dashes on the road
+    final dashPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    for (int i = 0; i < wordCount; i++) {
+      final x = wordSpacing * (i + 1);
+      canvas.drawLine(
+        Offset(x - 10, roadY),
+        Offset(x + 10, roadY),
+        dashPaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(RoadPainter oldDelegate) {
+    return oldDelegate.currentIndex != currentIndex ||
+        oldDelegate.wordCount != wordCount;
   }
 }
