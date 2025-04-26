@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:lingualandfrontend/components/voice_recognition_component.dart';
 import 'package:lingualandfrontend/services/vocabulary_service.dart';
+import 'package:lingualandfrontend/services/audio_player_service.dart';
 import '../hangman_game/hangman_words.dart' as fallback_words;
 import 'robot_animation.dart';
 
@@ -14,6 +15,7 @@ class VoiceGame extends StatefulWidget {
 
 class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
   final VocabularyService _vocabularyService = VocabularyService();
+  final AudioPlayerService _audioPlayerService = AudioPlayerService();
 
   // Create controllers for each robot instance
   final testRobotController = AnimatedRobotController();
@@ -42,7 +44,7 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
   final double _initialObstaclePosition = 250.0;
 
   // Jump configuration
-  final double _jumpHeight = 140.0; // Increased jump height to clear the gap
+  final double _jumpHeight = 155.0; // Increased jump height by 15px to 155px
   final double _horizontalJumpDistance = 200.0; // Distance to jump horizontally
 
   Future<List<String>>? _wordsFuture;
@@ -63,11 +65,17 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
   DateTime? _gameStartTime; // Track when game started
   Duration _totalGameTime = Duration.zero; // Total time spent in game
 
+  // Music control state
+  bool _isMusicEnabled = true;
+
   @override
   void initState() {
     super.initState();
     _wordsFuture = _fetchWords();
     _checkPermissions();
+
+    // Initialize audio service without playing music yet
+    _initializeAudio(autoplay: false);
 
     // Initialize scene controller immediately to avoid null issues
     _initSceneController();
@@ -117,9 +125,22 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
     });
   }
 
+  Future<void> _initializeAudio({bool autoplay = false}) async {
+    await _audioPlayerService.initialize();
+
+    // Only play music if autoplay is true
+    if (autoplay) {
+      // Use the soundtrack.mp3 file that was added to the assets/audio folder
+      _audioPlayerService.playBackgroundMusic('assets/audio/soundtrack.mp3');
+      // Lower the volume by 50% (default is 0.5, so 50% of that is 0.25)
+      await _audioPlayerService.setVolume(0.25);
+    }
+  }
+
   @override
   void dispose() {
     _sceneController?.dispose();
+    _audioPlayerService.dispose();
     super.dispose();
   }
 
@@ -365,6 +386,10 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
       // Initialize attempts counter for first word
       _wordAttempts[0] = 0;
     });
+
+    // Start background music when game starts
+    _audioPlayerService.playBackgroundMusic('assets/audio/soundtrack.mp3');
+    _audioPlayerService.setVolume(0.25);
   }
 
   void _handlePronunciationResult(bool isCorrect) {
@@ -399,8 +424,24 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
   }
 
   void _exitGame() {
+    // Pause music when exiting
+    _audioPlayerService.pauseBackgroundMusic();
+
     setState(() {
       _gameStarted = false;
+    });
+  }
+
+  // Add a method to finish the game early and show statistics
+  void _finishGameEarly() {
+    // Calculate total time spent in game
+    if (_gameStartTime != null) {
+      _totalGameTime = DateTime.now().difference(_gameStartTime!);
+    }
+
+    // Set game as completed to show the statistics screen
+    setState(() {
+      _gameCompleted = true;
     });
   }
 
@@ -834,6 +875,9 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
         title: const Text('Voice Pronunciation Game'),
         backgroundColor: Colors.purple,
         centerTitle: true,
+        actions: [
+          _buildMusicToggleButton(),
+        ],
       ),
       body: FutureBuilder<List<String>>(
         future: _wordsFuture,
@@ -1020,10 +1064,11 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
           onPressed: _exitGame,
         ),
         actions: [
+          _buildMusicToggleButton(),
           IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _resetGame,
-            tooltip: 'Reset Game',
+            icon: const Icon(Icons.exit_to_app),
+            onPressed: _finishGameEarly,
+            tooltip: 'Finish Game',
           ),
         ],
       ),
@@ -1222,6 +1267,16 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
                               _handlePronunciationWithGameScene(isCorrect);
                             },
                             inactiveColor: Colors.purple,
+                            onMicPress: () {
+                              // Pause music when mic is pressed
+                              _audioPlayerService.pauseBackgroundMusic();
+                            },
+                            onMicRelease: () {
+                              // Resume music when mic is released (if music is enabled)
+                              if (_isMusicEnabled) {
+                                _audioPlayerService.resumeBackgroundMusic();
+                              }
+                            },
                           ),
                         ),
 
@@ -1634,6 +1689,45 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
     );
   }
 
+  // Helper to build statistic row
+  Widget _buildStatisticRow(String label, String value, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: Colors.purple, size: 20),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 3,
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 16,
+                color: Colors.grey[800],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 4,
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Colors.purple,
+              ),
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // Find the word that took the most attempts
   String _findMostChallengingWord() {
     if (_wordAttempts.isEmpty) return "None";
@@ -1649,39 +1743,15 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
     });
 
     if (challengingWordIndex < _wordList.length) {
-      return "${_wordList[challengingWordIndex]} ($maxAttempts attempts)";
+      String word = _wordList[challengingWordIndex];
+      // Trim long words to prevent overflow
+      if (word.length > 12) {
+        word = word.substring(0, 10) + "...";
+      }
+      return "$word ($maxAttempts attempts)";
     } else {
       return "None";
     }
-  }
-
-  // Helper to build statistic row
-  Widget _buildStatisticRow(String label, String value, IconData icon) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        children: [
-          Icon(icon, color: Colors.purple, size: 20),
-          const SizedBox(width: 12),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey[800],
-            ),
-          ),
-          const Spacer(),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Colors.purple,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   // Helper widget for rule points
@@ -1713,6 +1783,23 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
         color: Colors.white.withOpacity(0.8),
         borderRadius: BorderRadius.circular(size / 2),
       ),
+    );
+  }
+
+  // Add music toggle button to the UI
+  Widget _buildMusicToggleButton() {
+    return IconButton(
+      icon: Icon(
+        _isMusicEnabled ? Icons.music_note : Icons.music_off,
+        color: _isMusicEnabled ? Colors.purple : Colors.grey,
+      ),
+      onPressed: () {
+        setState(() {
+          _isMusicEnabled = !_isMusicEnabled;
+          _audioPlayerService.setMusicEnabled(_isMusicEnabled);
+        });
+      },
+      tooltip: _isMusicEnabled ? 'Disable Music' : 'Enable Music',
     );
   }
 }

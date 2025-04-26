@@ -1,9 +1,11 @@
 import 'package:speech_to_text/speech_to_text.dart';
+import 'dart:async';
 
 class PronunciationGameService {
   final SpeechToText _speechToText = SpeechToText();
   bool _isInitialized = false;
   String _lastRecognizedText = "";
+  bool _lastMatchResult = false; // Store the latest match result
 
   /// Initialize the speech recognition service
   Future<bool> initialize() async {
@@ -30,7 +32,13 @@ class PronunciationGameService {
 
     // Reset state from previous attempts
     _lastRecognizedText = "";
-    bool recognitionResult = false;
+    _lastMatchResult = false;
+
+    // Create a completer to resolve when we get a definite result
+    final completer = Completer<bool>();
+
+    // Track if any match was found
+    bool anyMatchFound = false;
 
     // Cancel any ongoing listening
     if (_speechToText.isListening) {
@@ -48,39 +56,71 @@ class PronunciationGameService {
         _lastRecognizedText = recognizedText;
 
         // Simple string comparison
-        recognitionResult = recognizedText == target;
+        bool currentMatch = recognizedText == target;
 
         // For better user experience, also match if the recognized text contains the target word
-        if (!recognitionResult) {
+        if (!currentMatch) {
           // Check if recognized text contains the target word as a whole word
           final words = recognizedText.split(' ');
           if (words.contains(target)) {
-            recognitionResult = true;
+            currentMatch = true;
           }
           // Also match if the target word is clearly included in the recognized text
           else if (recognizedText.contains(target)) {
-            recognitionResult = true;
+            currentMatch = true;
           }
         }
 
+        // Store latest match result
+        _lastMatchResult = currentMatch;
+
+        // If we find a match, remember it
+        if (currentMatch) {
+          anyMatchFound = true;
+        }
+
         print(
-            'Recognized: "$recognizedText", Target: "$target", Match: $recognitionResult');
+            'Recognized: "$recognizedText", Target: "$target", Match: $currentMatch');
+
+        // If this is a final result (not partial) and recognition is complete
+        if (result.finalResult) {
+          // Prioritize a positive match - if we ever got a match, consider it successful
+          bool finalResult = anyMatchFound || currentMatch;
+
+          // Only complete if not already completed
+          if (!completer.isCompleted) {
+            print(
+                'Final recognition with result: $finalResult for word "$targetWord"');
+            completer.complete(finalResult);
+          }
+        }
       },
-      listenFor: Duration(seconds: 5),
-      pauseFor: Duration(seconds: 2), // Reduced pause time
+      listenFor: const Duration(seconds: 5),
+      pauseFor: const Duration(seconds: 2),
       cancelOnError: true,
       partialResults: true,
     );
 
-    // Wait for the speech recognition to complete - shorter timeout
-    await Future.delayed(Duration(seconds: 4));
+    // Set a timeout to ensure we don't wait forever
+    Future.delayed(const Duration(seconds: 6), () {
+      if (!completer.isCompleted) {
+        // Use any match we found before timing out
+        print(
+            'Recognition timed out. Using best match: $anyMatchFound for word "$targetWord"');
+        completer.complete(anyMatchFound || _lastMatchResult);
+      }
+    });
 
-    // Stop listening and ensure it's fully stopped
-    await _speechToText.stop();
+    // Wait for either a definite result or timeout
+    bool finalResult = await completer.future;
 
-    print(
-        'Final recognition result: $recognitionResult for word "$targetWord"');
-    return recognitionResult;
+    // Make sure speech recognition is stopped
+    if (_speechToText.isListening) {
+      await _speechToText.stop();
+    }
+
+    print('Returning final result: $finalResult for word "$targetWord"');
+    return finalResult;
   }
 
   /// Stop speech recognition if it's active

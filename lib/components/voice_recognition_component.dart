@@ -17,6 +17,12 @@ class VoiceRecognitionComponent extends StatefulWidget {
   /// Button color when pronunciation is correct
   final Color successColor;
 
+  /// Callback when microphone is pressed
+  final VoidCallback? onMicPress;
+
+  /// Callback when microphone is released
+  final VoidCallback? onMicRelease;
+
   const VoiceRecognitionComponent({
     Key? key,
     required this.targetWord,
@@ -24,6 +30,8 @@ class VoiceRecognitionComponent extends StatefulWidget {
     this.inactiveColor = Colors.blue,
     this.listeningColor = Colors.red,
     this.successColor = Colors.green,
+    this.onMicPress,
+    this.onMicRelease,
   }) : super(key: key);
 
   @override
@@ -63,6 +71,9 @@ class _VoiceRecognitionComponentState extends State<VoiceRecognitionComponent>
   void _startListening() {
     if (_isListening || _isSuccess) return;
 
+    // Call the onMicPress callback if provided
+    widget.onMicPress?.call();
+
     setState(() {
       _isListening = true;
     });
@@ -81,18 +92,22 @@ class _VoiceRecognitionComponentState extends State<VoiceRecognitionComponent>
     _speechService.checkPronunciation(widget.targetWord).then((isCorrect) {
       if (!mounted) return;
 
+      // Make sure we store the result to use it consistently
+      final pronunciationWasCorrect = isCorrect;
+
       // Display recognition feedback
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(isCorrect
+          content: Text(pronunciationWasCorrect
               ? 'Good job! Correct pronunciation.'
               : 'Try again! Incorrect pronunciation.'),
-          backgroundColor: isCorrect ? widget.successColor : Colors.red,
+          backgroundColor:
+              pronunciationWasCorrect ? widget.successColor : Colors.red,
           duration: const Duration(seconds: 1),
         ),
       );
 
-      if (isCorrect) {
+      if (pronunciationWasCorrect) {
         setState(() {
           _isSuccess = true;
         });
@@ -130,6 +145,9 @@ class _VoiceRecognitionComponentState extends State<VoiceRecognitionComponent>
     if (!_isListening) return;
 
     _speechService.stop();
+
+    // Call the onMicRelease callback if provided
+    widget.onMicRelease?.call();
 
     if (mounted) {
       setState(() {
