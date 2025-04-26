@@ -116,10 +116,6 @@ class _RegisterPageState extends State<RegisterPage> {
         decoration: BoxDecoration(
           // Fallback color in case image is not found
           color: _backgroundColor,
-          image: DecorationImage(
-            image: AssetImage('assets/images/authBackground.png'),
-            fit: BoxFit.cover,
-          ),
         ),
         child: SafeArea(
           child: SingleChildScrollView(
@@ -155,33 +151,39 @@ class _RegisterPageState extends State<RegisterPage> {
                 const SizedBox(height: 20),
                 // Welcome text with fun styling
                 Center(
-                  child: Text(
-                    'Join the Adventure!',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: _primaryColor,
-                      shadows: [
-                        Shadow(
-                          blurRadius: 2.0,
-                          color: Colors.grey.withOpacity(0.5),
-                          offset: const Offset(1.0, 1.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Join the Adventure!',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: _primaryColor,
+                          shadows: [
+                            Shadow(
+                              blurRadius: 2.0,
+                              color: Colors.grey.withOpacity(0.5),
+                              offset: const Offset(1.0, 1.0),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Create your account and start learning!',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: _accentColor,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                Center(
-                  child: Text(
-                    'Create your account and start learning!',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: _accentColor,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
+
                 const SizedBox(height: 20),
                 // Registration form with kid-friendly styling
                 Container(
@@ -527,12 +529,6 @@ class _RegisterPageState extends State<RegisterPage> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text(
-                              'Already have an account?',
-                              style: TextStyle(
-                                fontSize: 14,
-                              ),
-                            ),
                             TextButton(
                               onPressed: () {
                                 Navigator.pushReplacement(

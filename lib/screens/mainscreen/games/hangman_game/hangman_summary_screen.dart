@@ -34,35 +34,32 @@ class HangmanSummaryScreen extends StatelessWidget {
     int totalWords = sessionResults.length;
     int correctWords = sessionResults.where((r) => r['guessed'] == true).length;
     int totalMistakes =
-        sessionResults.fold(0, (sum, r) => sum + (r['mistakes'] as int));
+    sessionResults.fold(0, (sum, r) => sum + (r['mistakes'] as int));
 
-    //if more than half is correct send a request to the endpoint for setting the hangman game of the current module completed
-
+    // If more than half are correct, call _setHangmanCompleted once after build
     if (correctWords >= (totalWords / 2)) {
-      // Call _setHangmanCompleted, but avoid doing it on every rebuild
-      // Use addPostFrameCallback to ensure it only fires once
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _setHangmanCompleted();
       });
     }
 
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Session Summary'),
         backgroundColor: Colors.lightBlue,
-        automaticallyImplyLeading: false, // Remove back button
+        automaticallyImplyLeading: false,
         centerTitle: true,
       ),
       body: Stack(
         children: [
-          // Background
+          // Background grid
           Positioned.fill(
             child: CustomPaint(
               painter: GridBackgroundPainter(),
             ),
           ),
-          // Content
+
+          // Foreground content
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: Column(
@@ -74,13 +71,19 @@ class HangmanSummaryScreen extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
                       children: [
-                        _buildStatColumn('Words Played', totalWords.toString()),
-                        _buildStatColumn(
-                            'Correctly Guessed', '$correctWords / $totalWords'),
-                        _buildStatColumn(
-                            'Total Mistakes', totalMistakes.toString()),
+                        Expanded(
+                          child: _buildStatColumn('Words Played', totalWords.toString()),
+                        ),
+                        Expanded(
+                          child: _buildStatColumn(
+                            'Correctly Guessed',
+                            '$correctWords / $totalWords',
+                          ),
+                        ),
+                        Expanded(
+                          child: _buildStatColumn('Total Mistakes', totalMistakes.toString()),
+                        ),
                       ],
                     ),
                   ),
@@ -91,17 +94,17 @@ class HangmanSummaryScreen extends StatelessWidget {
                 const Text(
                   "Word Details",
                   style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.deepPurple),
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.deepPurple,
+                  ),
                 ),
                 const Divider(thickness: 1.5),
 
-                // Detailed Results Table
+                // Word List
                 Expanded(
                   child: Container(
-                    color: Colors.white.withOpacity(
-                        0.85), // Slightly opaque background for list
+                    color: Colors.white.withOpacity(0.85),
                     child: ListView.builder(
                       itemCount: sessionResults.length,
                       itemBuilder: (context, index) {
@@ -116,9 +119,13 @@ class HangmanSummaryScreen extends StatelessWidget {
                             color: guessed ? Colors.green : Colors.red,
                             size: 30,
                           ),
-                          title: Text(word,
-                              style: const TextStyle(
-                                  fontSize: 18, fontWeight: FontWeight.w500)),
+                          title: Text(
+                            word,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
                           trailing: Text(
                             'Mistakes: $mistakes',
                             style: TextStyle(
@@ -134,38 +141,46 @@ class HangmanSummaryScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
-                // Action Buttons
+
+                // Buttons
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    ElevatedButton.icon(
-                      icon: const Icon(Icons.replay),
-                      label: const Text('Play Again'),
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green),
-                      onPressed: () {
-                        // Navigate back to a new game session
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                              builder: (context) => const HangmanGameScreen(
-                                    wordList: [],
-                                  )),
-                        );
-                      },
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        icon: const Icon(Icons.replay),
+                        label: const Text('Play Again'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          padding: const EdgeInsets.symmetric(vertical: 12), // make them taller
+                        ),
+                        onPressed: () {
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const HangmanGameScreen(wordList: []),
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                    ElevatedButton.icon(
-                      icon: const Icon(Icons.arrow_back),
-                      label: const Text('Back to Games'),
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blueGrey),
-                      onPressed: () {
-                        // Pop back to the screen before the game (e.g., SelfLearningTab)
-                        Navigator.pop(context);
-                      },
+                    const SizedBox(width: 10), // Add space between buttons
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        icon: const Icon(Icons.arrow_back),
+                        label: const Text('Back to Games'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blueGrey,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onPressed: () {
+                          Navigator.pop(context);
+                        },
+                      ),
                     ),
                   ],
-                )
+                ),
+
               ],
             ),
           ),
@@ -173,6 +188,7 @@ class HangmanSummaryScreen extends StatelessWidget {
       ),
     );
   }
+
 
   Widget _buildStatColumn(String label, String value) {
     return Column(

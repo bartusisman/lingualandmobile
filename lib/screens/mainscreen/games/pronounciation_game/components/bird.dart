@@ -77,12 +77,12 @@ class Bird extends PositionComponent with HasGameRef {
     }
 
     // If the bird is in a collision state, ensure it doesn't move forward
-    if (isColliding) {
-      // Prevent any forward movement during collision
+    if (isColliding && !isPassingEnabled) { // add the extra guard
       if (position.x > originalPosition.x) {
         position.x = originalPosition.x;
       }
     }
+
   }
 
   @override
@@ -220,48 +220,25 @@ class Bird extends PositionComponent with HasGameRef {
   }
 
   void passHole({required double targetY}) {
-    // Only pass if passing is enabled
-    if (!isPassingEnabled) {
-      bounceBack();
-      return;
-    }
+    if (!isPassingEnabled) { bounceBack(); return; }
 
-    // Remove any existing effects first
     removeAll(children.whereType<Effect>());
 
-    // Set collision state to prevent other interactions
-    isColliding = true;
-
-    // Fast wing flapping during flight
+    // isColliding = false;      // keep it false
     fastFlapping = true;
+    final Vector2 endPos = Vector2(position.x + 300, targetY);
 
-    // Store original position to return to later
-    final originalPosition = position.clone();
-
-    // Simple passing animation - move to gap and back
+    // Move smoothly to the right across the screen toward the hole
     add(
-      SequenceEffect([
-        // Move to the gap position
-        MoveToEffect(
-          Vector2(position.x + 60, targetY),
-          EffectController(duration: 0.3, curve: Curves.easeOut),
-        ),
-        // Continue past the pipe
-        MoveByEffect(
-          Vector2(30, 0),
-          EffectController(duration: 0.2),
-        ),
-        // Return to original position
-        MoveToEffect(
-          originalPosition,
-          EffectController(duration: 0.3, curve: Curves.easeOut),
-          onComplete: () {
-            // Reset states after animation completes
-            isColliding = false;
-            fastFlapping = false;
-          },
-        ),
-      ]),
+      MoveByEffect(
+        Vector2(300, 0), // move 300 pixels to the right
+        EffectController(duration: 1.2, curve: Curves.easeInOut),
+        onComplete: () {
+          // After crossing, allow normal bird control again
+          isColliding = false;
+          fastFlapping = false;
+        },
+      ),
     );
   }
 

@@ -231,7 +231,7 @@ class _ModuleScreenState extends State<ModuleScreen> {
                                     borderRadius: BorderRadius.circular(12),
                                     child: Image.network(
                                       status['image_url'],
-                                      height: 150,
+                                      height: 350,
                                       width: double.infinity,
                                       fit: BoxFit.cover,
                                       errorBuilder: (context, error, stackTrace) =>

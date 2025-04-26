@@ -10,7 +10,7 @@ import 'components/hole.dart';
 import 'components/background.dart';
 
 class FlappyGameWorld extends FlameGame with TapDetector {
-  static const int kMaxHoles = 5;
+  int kMaxHoles = 10;
   static const double kBounceInterval = 1.0; // Shorter bounce interval
   static const int kInitialDelayInSeconds = 1;
   static const double kFixedGapY = 0.5;
@@ -51,6 +51,7 @@ class FlappyGameWorld extends FlameGame with TapDetector {
     add(background!);
 
     // Add bird
+    kMaxHoles = totalHoles;
     bird = Bird();
     bird!.position = Vector2(size.x * 0.3, size.y * 0.5);
     bird!.size = Vector2(60, 60);
@@ -135,7 +136,7 @@ class FlappyGameWorld extends FlameGame with TapDetector {
   }
 
   void _passThroughHole() {
-    if (currentHole == null || bird == null || bird!.isColliding) return;
+    if (currentHole == null || bird == null) return;
 
     // Mark the hole as passed
     currentHole!.markAsPassed();
@@ -170,9 +171,9 @@ class FlappyGameWorld extends FlameGame with TapDetector {
   @override
   void onTap() {
     // For testing - toggle passing state on tap
-    if (_isGameStarted && !bird!.isColliding) {
-      togglePassingState(!_isPassing);
-    }
+  //  if (_isGameStarted && !bird!.isColliding) {
+  //    togglePassingState(!_isPassing);
+  //  }
   }
 
   @override
@@ -200,11 +201,10 @@ class FlappyGameWorld extends FlameGame with TapDetector {
 
   void processCorrectPronunciation() {
     // If the game has started and the bird is not in a collision state
-    if (_isGameStarted && bird != null && !bird!.isColliding) {
-      // Set passing state to true
+      print("processing the correct pronounciation");
       togglePassingState(true);
-    }
-  }
+      _passThroughHole();
+      }
 
   void _addVisualCue() {
     // Add a simple arrow pointing to the gap

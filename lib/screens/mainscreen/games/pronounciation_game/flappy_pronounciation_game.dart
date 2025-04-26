@@ -22,6 +22,7 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
     with SingleTickerProviderStateMixin {
   late final FlappyGameWorld _gameWorld;
   bool _isPassing = false;
+  int _failedAttempts = 0;
   int _currentHoleIndex = 0;
   late int _totalHoles;
   final PronunciationGameService _gameService = PronunciationGameService();
@@ -50,7 +51,12 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
           if (mounted) setState(() => _isPassing = isPassing);
         },
         onHoleCompleted: (index) {
-          if (mounted) setState(() => _currentHoleIndex = index);
+          if (mounted) {
+            setState(() {
+              _currentHoleIndex = index;
+              _resetAttempts();          // ← add this line
+            });
+          }
         },
         onGameComplete: _handleGameComplete,
       );
@@ -65,6 +71,8 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
   Future<void> _initSpeechRecognition() async {
     await _gameService.initialize();
   }
+
+  void _resetAttempts() => _failedAttempts = 0;
 
   Future<void> _setFlappyCompleted() async {
     try {
@@ -172,7 +180,7 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
 
         // Only allow passing if correctly pronounced
         if (isCorrect) {
-          _gameWorld.togglePassingState(true);
+          _gameWorld.processCorrectPronunciation();
         }
       }
     } catch (e) {

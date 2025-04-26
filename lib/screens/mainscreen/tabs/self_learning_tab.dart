@@ -86,7 +86,7 @@ class SelfLearningTab extends StatelessWidget {
                 title: 'Hangman Game',
                 description:
                 'Classic hanging game designed to expand your vocabulary and spelling skills through challenge and fun.',
-                iconData: Icons.sentiment_very_dissatisfied,
+                iconData: Icons.sentiment_very_satisfied,
                 color: Colors.teal,
                 onTap: () {
                   Navigator.push(
