@@ -3,6 +3,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:lingualandfrontend/components/voice_recognition_component.dart';
 import 'package:lingualandfrontend/services/vocabulary_service.dart';
 import '../hangman_game/hangman_words.dart' as fallback_words;
+import 'robot_animation.dart';
 
 class VoiceGame extends StatefulWidget {
   const VoiceGame({Key? key}) : super(key: key);
@@ -11,8 +12,39 @@ class VoiceGame extends StatefulWidget {
   State<VoiceGame> createState() => _VoiceGameState();
 }
 
-class _VoiceGameState extends State<VoiceGame> {
+class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
   final VocabularyService _vocabularyService = VocabularyService();
+
+  // Create controllers for each robot instance
+  final testRobotController = AnimatedRobotController();
+  final gameRobotController = AnimatedRobotController();
+
+  // Animation controller for scene scrolling
+  AnimationController? _sceneController;
+  Animation<double>? _sceneAnimation;
+
+  // Track game scene state
+  bool _gameSceneActive = false;
+  bool _animationInProgress = false;
+  int _obstacleSetIndex = 0;
+  List<Widget> _obstacles = [];
+
+  // Position of the robot
+  double _robotPositionLeft = 50.0;
+  bool _resetSceneAfterAnimation = false;
+
+  // Gap configuration for obstacles
+  final double _obstacleGapHeight = 150.0;
+  final double _obstacleWidth = 100.0;
+  final double _obstacleHeight = 120.0;
+
+  // Initial obstacle position
+  final double _initialObstaclePosition = 250.0;
+
+  // Jump configuration
+  final double _jumpHeight = 140.0; // Increased jump height to clear the gap
+  final double _horizontalJumpDistance = 200.0; // Distance to jump horizontally
+
   Future<List<String>>? _wordsFuture;
   bool _permissionsGranted = false;
   bool _gameStarted = false;
@@ -21,11 +53,241 @@ class _VoiceGameState extends State<VoiceGame> {
   bool _gameCompleted = false;
   List<String> _wordList = [];
 
+  // Current robot state for test view
+  String _currentRobotState = 'idle';
+
   @override
   void initState() {
     super.initState();
     _wordsFuture = _fetchWords();
     _checkPermissions();
+
+    // Initialize scene controller immediately to avoid null issues
+    _initSceneController();
+  }
+
+  // Initialize scene controller
+  void _initSceneController() {
+    // If already initialized, dispose first
+    _sceneController?.dispose();
+
+    _sceneController = AnimationController(
+      vsync: this,
+      duration: const Duration(
+          milliseconds: 5000), // Slower scrolling for better effect
+    );
+
+    _sceneAnimation = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(
+      parent: _sceneController!,
+      curve: Curves.linear,
+    ));
+
+    // Add listener to reset scene after animation completes
+    _sceneController!.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _sceneController!.reset();
+
+        if (_resetSceneAfterAnimation) {
+          // Move to next word after successful animation
+          Future.delayed(const Duration(milliseconds: 500), () {
+            _handlePronunciationResult(true);
+            _resetGameScene();
+            setState(() {
+              _robotPositionLeft = 50.0; // Reset position
+              _resetSceneAfterAnimation = false;
+            });
+          });
+        } else if (!_animationInProgress) {
+          setState(() {
+            _robotPositionLeft = 50.0; // Reset position
+            _gameSceneActive = true; // Keep obstacles visible
+          });
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _sceneController?.dispose();
+    super.dispose();
+  }
+
+  // Create obstacle set with a gap between them
+  List<Widget> _createObstacleSet(
+      double screenWidth, double screenHeight, int index) {
+    // Calculate vertical position of the gap
+    // Position the gap at a level that aligns with the character's jump arc
+    double gapPosition = screenHeight * 0.5;
+
+    // Use initial position for first obstacle set
+    double obstaclePosition = index == 0
+        ? _initialObstaclePosition
+        : screenWidth + (index * screenWidth * 0.8);
+
+    // Create obstacle pairs with a gap between them
+    return [
+      // Top obstacle (downwards facing)
+      Positioned(
+        top: 0,
+        left: obstaclePosition,
+        height: gapPosition - (_obstacleGapHeight / 2),
+        width: _obstacleWidth,
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(20),
+          ),
+          child: Image.asset(
+            'assets/obstacles/obstacle_downwards.png',
+            fit: BoxFit.fill,
+            errorBuilder: (context, error, stackTrace) => Container(
+              decoration: BoxDecoration(
+                color: Colors.red.shade300,
+                borderRadius: const BorderRadius.vertical(
+                  bottom: Radius.circular(20),
+                ),
+              ),
+              child: const Center(
+                child: Text(
+                  '↓ OBSTACLE ↓',
+                  style: TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+
+      // Bottom obstacle (upwards facing)
+      Positioned(
+        bottom: 0,
+        left: obstaclePosition,
+        height: screenHeight - gapPosition - (_obstacleGapHeight / 2),
+        width: _obstacleWidth,
+        child: ClipRRect(
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(20),
+          ),
+          child: Image.asset(
+            'assets/obstacles/obstacle_upwards.png',
+            fit: BoxFit.fill,
+            errorBuilder: (context, error, stackTrace) => Container(
+              decoration: BoxDecoration(
+                color: Colors.green.shade300,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(20),
+                ),
+              ),
+              child: const Center(
+                child: Text(
+                  '↑ OBSTACLE ↑',
+                  style: TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.bold),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  // Reset game scene to original state
+  void _resetGameScene() {
+    _sceneController?.reset();
+    setState(() {
+      _gameSceneActive = true; // Keep obstacles visible
+      _animationInProgress = false;
+      _robotPositionLeft = 50.0; // Reset position
+    });
+  }
+
+  // Start scene animation
+  void _startGameScene() {
+    // Ensure controller is initialized
+    if (_sceneController == null || !_sceneController!.isAnimating) {
+      _initSceneController();
+    }
+
+    setState(() {
+      _gameSceneActive = true;
+      _animationInProgress = true;
+      _obstacleSetIndex = 0;
+    });
+
+    // Make sure the controller is in the right state
+    _sceneController!.reset();
+    _sceneController!.forward(from: 0.0);
+  }
+
+  // Handle pronunciation result with obstacle interaction
+  void _handlePronunciationWithGameScene(bool isCorrect) {
+    if (_animationInProgress) return;
+
+    setState(() {
+      _gameSceneActive = true;
+      _animationInProgress = true;
+    });
+
+    if (isCorrect) {
+      // Calculate position for jump to align with gap
+      final screenHeight = MediaQuery.of(context).size.height * 0.6;
+      final gapPosition = screenHeight * 0.5;
+
+      // Start scene scrolling with success jump
+      _startGameScene();
+
+      // Configure jump to go through the gap
+      gameRobotController.configureJump(
+          height: _jumpHeight,
+          horizontalDistance: _horizontalJumpDistance,
+          duration: const Duration(milliseconds: 1200));
+
+      gameRobotController.jumpSuccessAnimation();
+
+      // Set flag to move to next word after animation
+      _resetSceneAfterAnimation = true;
+
+      // After successful jump, move character forward
+      Future.delayed(const Duration(milliseconds: 1500), () {
+        setState(() {
+          _robotPositionLeft =
+              _horizontalJumpDistance; // Move forward to obstacle location
+        });
+
+        // Show happy state
+        Future.delayed(const Duration(milliseconds: 500), () {
+          gameRobotController.setHappy();
+        });
+      });
+    } else {
+      // Show game scene for fail jump
+      setState(() {
+        _gameSceneActive = true;
+      });
+
+      // Configure failed jump (shorter)
+      gameRobotController.configureJump(
+          height: _jumpHeight * 0.7, // Lower height for failed jump
+          horizontalDistance: _horizontalJumpDistance * 0.5, // Don't go as far
+          duration: const Duration(milliseconds: 800));
+
+      gameRobotController.jumpFailAnimation();
+
+      // Reset scene after a delay
+      Future.delayed(const Duration(milliseconds: 2500), () {
+        _resetGameScene();
+        setState(() {
+          _animationInProgress = false;
+        });
+      });
+    }
   }
 
   Future<void> _checkPermissions() async {
@@ -74,6 +336,8 @@ class _VoiceGameState extends State<VoiceGame> {
       _currentWordIndex = 0;
       _score = 0;
       _gameCompleted = false;
+      _gameSceneActive = true; // Make obstacles visible at start
+      _robotPositionLeft = 50.0; // Initial position
     });
   }
 
@@ -104,8 +368,28 @@ class _VoiceGameState extends State<VoiceGame> {
     });
   }
 
+  // Create a sized robot widget with a controller
+  Widget _createRobot({
+    required double size,
+    double? jumpHeight,
+    required AnimatedRobotController controller,
+  }) {
+    return AnimatedRobot(
+      size: size,
+      jumpHeight:
+          jumpHeight ?? _jumpHeight, // Use custom jump height or default
+      transitionDuration: const Duration(milliseconds: 600),
+      controller: controller,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // Comment out the debug mode and enable the actual game
+    if (false) {
+      return _buildRobotTestView();
+    }
+
     if (!_gameStarted) {
       return _buildOnboardingScreen();
     }
@@ -115,6 +399,397 @@ class _VoiceGameState extends State<VoiceGame> {
     }
 
     return _buildGameScreen();
+  }
+
+  // Test view to display all robot animations
+  Widget _buildRobotTestView() {
+    // Local reference to the robot for this screen
+    AnimatedRobot? testRobot;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Robot Animation Test'),
+        backgroundColor: Colors.purple,
+      ),
+      body: SingleChildScrollView(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const SizedBox(height: 20),
+            Text(
+              'Current State: $_currentRobotState',
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            // Add animated robot with enhanced animation demo (larger for test)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20.0),
+              child: _createRobot(
+                  size: 200, jumpHeight: 100, controller: testRobotController),
+            ),
+            const SizedBox(height: 20),
+
+            // Robot action buttons
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: [
+                  _buildActionButton(
+                    'Jump',
+                    Colors.blue,
+                    Icons.height,
+                    () {
+                      // Simple jump animation
+                      testRobotController.jumpRobot();
+                      setState(() => _currentRobotState = 'jumping');
+                      Future.delayed(const Duration(milliseconds: 800), () {
+                        setState(() => _currentRobotState = 'idle');
+                      });
+                    },
+                  ),
+                  _buildActionButton(
+                    'Success Jump',
+                    Colors.green,
+                    Icons.check_circle,
+                    () {
+                      // Jump success animation sequence
+                      testRobotController.jumpSuccessAnimation();
+                      setState(() => _currentRobotState = 'success sequence');
+                    },
+                  ),
+                  _buildActionButton(
+                    'Fail Jump',
+                    Colors.red,
+                    Icons.cancel,
+                    () {
+                      // Jump fail animation sequence
+                      testRobotController.jumpFailAnimation();
+                      setState(() => _currentRobotState = 'fail sequence');
+                    },
+                  ),
+                  _buildActionButton(
+                    'Happy',
+                    Colors.green,
+                    Icons.sentiment_satisfied_alt,
+                    () {
+                      // Trigger robot animation
+                      testRobotController.setHappy();
+                      setState(() => _currentRobotState = 'happy');
+                    },
+                  ),
+                  _buildActionButton(
+                    'Angry',
+                    Colors.red,
+                    Icons.sentiment_very_dissatisfied,
+                    () {
+                      // Trigger robot animation
+                      testRobotController.setAngry();
+                      setState(() => _currentRobotState = 'angry');
+                    },
+                  ),
+                  _buildActionButton(
+                    'Reset',
+                    Colors.purple,
+                    Icons.refresh,
+                    () {
+                      // Trigger robot animation
+                      testRobotController.resetToIdle();
+                      setState(() => _currentRobotState = 'idle');
+                    },
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 40),
+            const Divider(),
+            const Padding(
+              padding: EdgeInsets.all(16.0),
+              child: Text(
+                'Obstacle Demo',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+            ),
+
+            // Obstacle buttons
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: [
+                  _buildActionButton(
+                    'Show Obstacles',
+                    Colors.orange,
+                    Icons.arrow_circle_right,
+                    () {
+                      setState(() {
+                        _gameSceneActive = true;
+                      });
+                    },
+                  ),
+                  _buildActionButton(
+                    'Hide Obstacles',
+                    Colors.blueGrey,
+                    Icons.clear,
+                    () {
+                      setState(() {
+                        _gameSceneActive = false;
+                      });
+                    },
+                  ),
+                  _buildActionButton(
+                    'Jump Through',
+                    Colors.teal,
+                    Icons.travel_explore,
+                    () {
+                      _startGameScene();
+                      testRobotController.jumpSuccessAnimation();
+                    },
+                  ),
+                  _buildActionButton(
+                    'Jump & Fail',
+                    Colors.deepOrange,
+                    Icons.block,
+                    () {
+                      setState(() {
+                        _gameSceneActive = true;
+                      });
+                      testRobotController.jumpFailAnimation();
+                    },
+                  ),
+                ],
+              ),
+            ),
+
+            // Demo stage with obstacles
+            Container(
+              margin: const EdgeInsets.all(16),
+              height: 250,
+              decoration: BoxDecoration(
+                color: Colors.grey[200],
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Stack(
+                children: [
+                  // Sky background
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.lightBlue.shade200,
+                          Colors.blue.shade100
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+
+                  // Simple clouds
+                  Positioned(
+                    top: 20,
+                    left: 20,
+                    child: _buildCloud(50),
+                  ),
+                  Positioned(
+                    top: 50,
+                    right: 80,
+                    child: _buildCloud(40),
+                  ),
+
+                  // Ground
+                  Positioned(
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: 30,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.brown.shade600,
+                        borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(8),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Game scene
+                  if (_gameSceneActive)
+                    AnimatedBuilder(
+                      animation: _sceneController ??
+                          AnimationController(
+                              vsync: this, duration: Duration.zero),
+                      builder: (context, child) {
+                        final baseOffset = 250.0;
+                        final screenWidth = 330.0; // Approximate demo width
+                        final animValue = _sceneAnimation?.value ?? 0.0;
+
+                        return Stack(
+                          children: [
+                            // Grass sections
+                            ...List.generate(3, (index) {
+                              double startPos = index * 120.0;
+                              double offset = startPos - (animValue * 350);
+                              if (offset < -150) {
+                                offset += 360;
+                              }
+
+                              return Positioned(
+                                bottom: 30,
+                                left: offset,
+                                width: 120,
+                                height: 15,
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.shade700,
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(8),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+
+                            // Obstacles
+                            ..._createObstacleSet(screenWidth, 220, 0)
+                                .map((obstacle) => AnimatedBuilder(
+                                      animation: _sceneController ??
+                                          AnimationController(
+                                              vsync: this,
+                                              duration: Duration.zero),
+                                      builder: (context, child) {
+                                        // Cast to Positioned to access properties
+                                        final pos = obstacle as Positioned;
+                                        // Calculate new left position based on animation
+                                        final newLeft =
+                                            (pos.left! - (screenWidth * 0.5)) -
+                                                (animValue * screenWidth * 1.2);
+
+                                        return Positioned(
+                                          top: pos.top,
+                                          bottom: pos.bottom,
+                                          left: newLeft,
+                                          width: pos.width != null
+                                              ? pos.width! * 0.8
+                                              : null,
+                                          height: pos.height != null
+                                              ? pos.height! * 0.8
+                                              : null,
+                                          child: pos.child,
+                                        );
+                                      },
+                                    )),
+                          ],
+                        );
+                      },
+                    ),
+
+                  // Robot in test view
+                  Positioned(
+                    bottom: 30, // Position on the ground
+                    child: _createRobot(
+                        size: 100,
+                        jumpHeight: 60,
+                        controller: testRobotController),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 40),
+            const Divider(),
+            const Padding(
+              padding: EdgeInsets.all(16.0),
+              child: Text(
+                'Robot Images Reference',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+            ),
+
+            // Display images in a row with scrolling
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _buildRobotImageCard(
+                      'Angry Robot', 'assets/robots/angry_robot.png'),
+                  _buildRobotImageCard(
+                      'Happy Robot', 'assets/robots/happy_robot.png'),
+                  _buildRobotImageCard(
+                      'Idle Robot', 'assets/robots/idle_robot.png'),
+                  _buildRobotImageCard(
+                      'Jumping Robot', 'assets/robots/jumping_robot.png'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Helper to build action button
+  Widget _buildActionButton(
+      String label, Color color, IconData icon, VoidCallback onPressed) {
+    return ElevatedButton.icon(
+      icon: Icon(icon),
+      label: Text(label),
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+  }
+
+  Widget _buildRobotImageCard(String label, String imagePath) {
+    return Card(
+      margin: const EdgeInsets.all(8.0),
+      elevation: 4,
+      child: Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: Column(
+          children: [
+            Image.asset(
+              imagePath,
+              width: 100,
+              height: 100,
+              errorBuilder: (context, error, stackTrace) {
+                print('Error loading image $imagePath: $error');
+                return Container(
+                  width: 100,
+                  height: 100,
+                  color: Colors.grey[300],
+                  child: const Center(
+                    child: Text(
+                      'Error\nLoading\nImage',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildOnboardingScreen() {
@@ -297,6 +972,9 @@ class _VoiceGameState extends State<VoiceGame> {
     // Get current word
     String currentWord = _wordList[_currentWordIndex];
 
+    // Local reference to the robot for this screen
+    AnimatedRobot? gameRobot;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Voice Pronunciation Game'),
@@ -350,12 +1028,188 @@ class _VoiceGameState extends State<VoiceGame> {
 
               // Game area
               Expanded(
-                child: Center(
-                  child: VoiceRecognitionComponent(
-                    targetWord: currentWord,
-                    onPronunciationResult: _handlePronunciationResult,
-                    inactiveColor: Colors.purple,
-                  ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Game background
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.lightBlue.shade200,
+                            Colors.blue.shade100
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // Clouds background (static)
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade100,
+                        ),
+                        child: Stack(
+                          children: [
+                            // Multiple clouds as decoration
+                            Positioned(
+                              top: 20,
+                              left: 20,
+                              child: _buildCloud(70),
+                            ),
+                            Positioned(
+                              top: 60,
+                              right: 80,
+                              child: _buildCloud(50),
+                            ),
+                            Positioned(
+                              top: 150,
+                              left: 180,
+                              child: _buildCloud(60),
+                            ),
+                            Positioned(
+                              top: 100,
+                              right: 30,
+                              child: _buildCloud(40),
+                            ),
+                            Positioned(
+                              top: 200,
+                              left: 80,
+                              child: _buildCloud(45),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // Ground (bottom)
+                    Positioned(
+                      bottom: 0,
+                      left: 0,
+                      right: 0,
+                      height: 40,
+                      child: Container(
+                        color: Colors.brown.shade600,
+                      ),
+                    ),
+
+                    // Grass (scrolling on ground)
+                    ...List.generate(5, (index) {
+                      double startPos =
+                          index * (MediaQuery.of(context).size.width / 2);
+                      double offset = startPos;
+                      if (_sceneAnimation != null &&
+                          _sceneController != null &&
+                          _sceneController!.isAnimating) {
+                        offset = startPos -
+                            (_sceneAnimation!.value *
+                                MediaQuery.of(context).size.width *
+                                1.5);
+                        // Loop the grass elements
+                        if (offset < -MediaQuery.of(context).size.width) {
+                          offset += MediaQuery.of(context).size.width * 2.5;
+                        }
+                      }
+
+                      return Positioned(
+                        bottom: 40,
+                        left: offset,
+                        width: MediaQuery.of(context).size.width / 2,
+                        height: 20,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.green.shade700,
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(10),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+
+                    // Game scene (static or scrolling elements)
+                    if (_gameSceneActive)
+                      Stack(
+                        children: [
+                          // Static obstacles (when idle)
+                          if (!_sceneController!.isAnimating)
+                            ..._createObstacleSet(
+                                MediaQuery.of(context).size.width,
+                                MediaQuery.of(context).size.height * 0.6,
+                                0),
+
+                          // Animated obstacles (when moving)
+                          if (_sceneController!.isAnimating)
+                            ..._createObstacleSet(
+                                    MediaQuery.of(context).size.width,
+                                    MediaQuery.of(context).size.height * 0.6,
+                                    0)
+                                .map((obstacle) => AnimatedBuilder(
+                                      animation: _sceneController!,
+                                      builder: (context, child) {
+                                        // Cast to Positioned to access properties
+                                        final pos = obstacle as Positioned;
+                                        // Calculate new left position based on animation
+                                        final newLeft = pos.left! -
+                                            (_sceneAnimation!.value *
+                                                MediaQuery.of(context)
+                                                    .size
+                                                    .width *
+                                                1.5);
+
+                                        // Return new positioned widget with updated position
+                                        return Positioned(
+                                          top: pos.top,
+                                          bottom: pos.bottom,
+                                          left: newLeft,
+                                          width: pos.width,
+                                          height: pos.height,
+                                          child: pos.child,
+                                        );
+                                      },
+                                    )),
+                        ],
+                      ),
+
+                    // Main game content (robot and pronunciation component)
+                    Column(
+                      children: [
+                        // Voice recognition component at the top
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20.0, vertical: 15.0),
+                          child: VoiceRecognitionComponent(
+                            targetWord: currentWord,
+                            onPronunciationResult: (isCorrect) {
+                              _handlePronunciationWithGameScene(isCorrect);
+                            },
+                            inactiveColor: Colors.purple,
+                          ),
+                        ),
+
+                        // Bottom area for robot and ground
+                        Expanded(
+                          child: Stack(
+                            alignment: Alignment.bottomCenter,
+                            children: [
+                              // Robot animation - positioned at the bottom left with animation
+                              AnimatedPositioned(
+                                duration: const Duration(milliseconds: 800),
+                                curve: Curves.easeInOut,
+                                bottom: 40, // Position right above the ground
+                                left: _robotPositionLeft, // Animated position
+                                child: _createRobot(
+                                    size: 75, // Half the original size
+                                    controller: gameRobotController),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
 
@@ -504,6 +1358,18 @@ class _VoiceGameState extends State<VoiceGame> {
               child: Text(text,
                   style: const TextStyle(fontSize: 16, height: 1.3))),
         ],
+      ),
+    );
+  }
+
+  // Helper method to build cloud shapes
+  Widget _buildCloud(double size) {
+    return Container(
+      width: size,
+      height: size * 0.6,
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.8),
+        borderRadius: BorderRadius.circular(size / 2),
       ),
     );
   }

@@ -113,8 +113,6 @@ class _VoiceRecognitionComponentState extends State<VoiceRecognitionComponent>
       } else {
         widget.onPronunciationResult(false);
       }
-
-      _stopListening();
     }).catchError((e) {
       print('Speech recognition error: $e');
       if (mounted) {
@@ -124,7 +122,6 @@ class _VoiceRecognitionComponentState extends State<VoiceRecognitionComponent>
             backgroundColor: Colors.red,
           ),
         );
-        _stopListening();
       }
     });
   }
@@ -148,7 +145,8 @@ class _VoiceRecognitionComponentState extends State<VoiceRecognitionComponent>
       mainAxisSize: MainAxisSize.min,
       children: [
         GestureDetector(
-          onTap: _startListening,
+          onLongPress: _startListening,
+          onLongPressUp: _stopListening,
           child: Container(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
@@ -183,8 +181,8 @@ class _VoiceRecognitionComponentState extends State<VoiceRecognitionComponent>
         const SizedBox(height: 12),
         Text(
           _isListening
-              ? 'Listening...'
-              : 'Tap to pronounce "${widget.targetWord}"',
+              ? 'Recording... Release when done'
+              : 'Hold the mic and say "${widget.targetWord}"',
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
