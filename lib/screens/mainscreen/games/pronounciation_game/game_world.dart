@@ -26,6 +26,8 @@ class FlappyGameWorld extends FlameGame with TapDetector {
   bool _isCollisionDetectionEnabled = true;
   int _holesPassed = 0;
   double _timeSinceLastBounce = 0;
+  bool _isProcessingCollision = false;
+  double _collisionCooldown = 0;
 
   // Callbacks for the game launcher
   final Function(bool)? onStateChanged;
@@ -53,7 +55,7 @@ class FlappyGameWorld extends FlameGame with TapDetector {
     // Add bird
     bird = Bird();
     bird!.position = Vector2(size.x * 0.3, size.y * 0.5);
-    bird!.size = Vector2(60, 60);
+    bird!.size = Vector2(80, 80); // Adjusted for robot sprite
     add(bird!);
 
     // Start the game after a short delay
@@ -184,6 +186,15 @@ class FlappyGameWorld extends FlameGame with TapDetector {
     // Update bounce timer
     _timeSinceLastBounce += dt;
 
+    // If processing a collision, update cooldown
+    if (_isProcessingCollision) {
+      _collisionCooldown -= dt;
+      if (_collisionCooldown <= 0) {
+        _isProcessingCollision = false;
+      }
+      return; // Skip collision detection during animation
+    }
+
     // Handle collision and bouncing
     if (_isCollisionDetectionEnabled &&
         bird != null &&
@@ -193,7 +204,13 @@ class FlappyGameWorld extends FlameGame with TapDetector {
       // Check if it's time to bounce
       if (_timeSinceLastBounce >= kBounceInterval) {
         _timeSinceLastBounce = 0;
+
+        // Trigger the robot's bounce back and animation sequence
         bird!.bounceBack();
+
+        // Set a cooldown to prevent multiple collisions during animation
+        _isProcessingCollision = true;
+        _collisionCooldown = 2.4; // Full animation cycle time
       }
     }
   }

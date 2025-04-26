@@ -10,26 +10,25 @@ class Bird extends PositionComponent with HasGameRef {
   final Vector2 velocity = Vector2(0, 0);
   final double bounceDistance = 50.0;
   bool isMoving = false;
-  bool fastFlapping = false;
   bool isColliding = false;
   bool isPassingEnabled = false;
 
-  // Bird colors
-  final Paint _bodyPaint = Paint()..color = Colors.amber;
-  final Paint _wingPaint = Paint()..color = Colors.amber.shade600;
-  final Paint _beakPaint = Paint()..color = Colors.orange;
-  final Paint _eyePaint = Paint()..color = Colors.white;
-  final Paint _pupilPaint = Paint()..color = Colors.black;
+  // Robot animation states
+  late SpriteComponent _robotSprite;
+  late Sprite _idleRobotSprite;
+  late Sprite _jumpingRobotSprite;
+  late Sprite _angryRobotSprite;
+  late Sprite _happyRobotSprite;
+  RobotState _currentState = RobotState.idle;
 
-  // Animation values
-  double _wingAngle = 0.0;
-  double _floatOffset = 0.0;
-  double _time = 0.0;
+  // Animation timing
+  double _stateTimer = 0.0;
+  double _animDelay = 0.8; // Animation transition delay in seconds
 
   // Collision hitbox
   late CircleHitbox hitbox;
 
-  Bird() : super(size: Vector2(80, 60));
+  Bird() : super(size: Vector2(80, 80));
 
   @override
   Future<void> onLoad() async {
@@ -37,39 +36,65 @@ class Bird extends PositionComponent with HasGameRef {
     position = initialPosition;
     originalPosition = Vector2(position.x, position.y);
 
+    try {
+      // Load robot sprites
+      print("🤖 Attempting to load robot sprites...");
+      _idleRobotSprite =
+          await gameRef.loadSprite('robot_actions/idle_robot.png');
+      print("✅ Loaded idle_robot.png");
+
+      _jumpingRobotSprite =
+          await gameRef.loadSprite('robot_actions/jumping_robot.png');
+      print("✅ Loaded jumping_robot.png");
+
+      _angryRobotSprite =
+          await gameRef.loadSprite('robot_actions/angry_robot.png');
+      print("✅ Loaded angry_robot.png");
+
+      _happyRobotSprite =
+          await gameRef.loadSprite('robot_actions/happy_robot.png');
+      print("✅ Loaded happy_robot.png");
+
+      // Create robot sprite component
+      _robotSprite = SpriteComponent(
+        sprite: _idleRobotSprite,
+        size: size,
+        anchor: Anchor.center,
+        position: size / 2,
+      );
+      add(_robotSprite);
+      print("🤖 Robot sprite added to the game!");
+    } catch (e) {
+      print("❌ Error loading robot sprites: $e");
+      // Use a fallback colored rectangle if sprites fail to load
+      final defaultComponent = RectangleComponent(
+        size: size,
+        paint: Paint()..color = Colors.blue,
+        anchor: Anchor.center,
+        position: size / 2,
+      );
+      add(defaultComponent);
+      print("🔵 Using fallback colored rectangle instead");
+    }
+
     // Add collision hitbox
     hitbox = CircleHitbox(
       radius: size.x * 0.3,
-      position: Vector2(size.x * 0.4, size.y * 0.5),
+      position: Vector2(size.x * 0.5, size.y * 0.5),
       anchor: Anchor.center,
     );
     add(hitbox);
-
-    // Add custom effect to animate the bird
-    add(
-      TimerComponent(
-        period: 0.016, // Approximately 60fps
-        repeat: true,
-        onTick: () {
-          _floatOffset = math.sin(_time * 3) * 8;
-          _wingAngle = math.sin(_time * 8) * 0.3;
-          _time += 0.016;
-        },
-      ),
-    );
   }
 
   @override
   void update(double dt) {
     super.update(dt);
-    _time += dt;
 
-    // Update wing flapping speed based on state
-    if (fastFlapping) {
-      _wingAngle = math.sin(_time * 16) * 0.5; // Faster wing flapping
-    } else {
-      _wingAngle = math.sin(_time * 8) * 0.3; // Normal wing flapping
-    }
+    // Update animation state timer
+    _stateTimer += dt;
+
+    // Handle state transitions based on timer
+    _updateRobotState(dt);
 
     // Ensure the bird stays within the visible game area
     if (position.x < 0) {
@@ -85,80 +110,73 @@ class Bird extends PositionComponent with HasGameRef {
     }
   }
 
-  @override
-  void render(Canvas canvas) {
-    // Apply the float offset for a more natural hovering motion
-    canvas.save();
-    canvas.translate(0, _floatOffset);
-
-    _renderBird(canvas);
-
-    // Restore canvas state
-    canvas.restore();
-
-    super.render(canvas);
+  void _updateRobotState(double dt) {
+    // Handle state transitions for crash flow
+    if (isColliding && !isPassingEnabled) {
+      switch (_currentState) {
+        case RobotState.idle:
+          _changeState(RobotState.jumping);
+          break;
+        case RobotState.jumping:
+          if (_stateTimer >= _animDelay) {
+            _changeState(RobotState.angry);
+          }
+          break;
+        case RobotState.angry:
+          if (_stateTimer >= _animDelay) {
+            _changeState(RobotState.idle);
+          }
+          break;
+        default:
+          break;
+      }
+    }
+    // Handle state transitions for pass flow
+    else if (isPassingEnabled) {
+      switch (_currentState) {
+        case RobotState.idle:
+          _changeState(RobotState.jumping);
+          break;
+        case RobotState.jumping:
+          if (_stateTimer >= _animDelay) {
+            _changeState(RobotState.happy);
+          }
+          break;
+        case RobotState.happy:
+          if (_stateTimer >= _animDelay) {
+            _changeState(RobotState.idle);
+          }
+          break;
+        default:
+          break;
+      }
+    }
+    // Return to idle if no special condition
+    else if (_currentState != RobotState.idle && _stateTimer >= _animDelay) {
+      _changeState(RobotState.idle);
+    }
   }
 
-  void _renderBird(Canvas canvas) {
-    // Body (oval)
-    final bodyRect = Rect.fromCenter(
-      center: Offset(size.x * 0.4, size.y * 0.5),
-      width: size.x * 0.7,
-      height: size.y * 0.5,
-    );
-    canvas.drawOval(bodyRect, _bodyPaint);
+  void _changeState(RobotState newState) {
+    if (_currentState == newState) return;
+    _currentState = newState;
+    _stateTimer = 0;
 
-    // Wing (save to apply rotation)
-    canvas.save();
-    final wingCenter = Offset(size.x * 0.35, size.y * 0.4);
-    canvas.translate(wingCenter.dx, wingCenter.dy);
-    canvas.rotate(_wingAngle);
-    canvas.translate(-wingCenter.dx, -wingCenter.dy);
-
-    final wingPath = Path()
-      ..moveTo(size.x * 0.2, size.y * 0.3)
-      ..lineTo(size.x * 0.1, size.y * 0.6)
-      ..lineTo(size.x * 0.4, size.y * 0.6)
-      ..lineTo(size.x * 0.5, size.y * 0.3)
-      ..close();
-    canvas.drawPath(wingPath, _wingPaint);
-    canvas.restore();
-
-    // Head (circle)
-    canvas.drawCircle(
-      Offset(size.x * 0.7, size.y * 0.4),
-      size.x * 0.2,
-      _bodyPaint,
-    );
-
-    // Beak (triangle)
-    final beakPath = Path()
-      ..moveTo(size.x * 0.85, size.y * 0.38)
-      ..lineTo(size.x * 1.1, size.y * 0.35)
-      ..lineTo(size.x * 0.85, size.y * 0.5)
-      ..close();
-    canvas.drawPath(beakPath, _beakPaint);
-
-    // Eyes
-    canvas.drawCircle(
-      Offset(size.x * 0.75, size.y * 0.35),
-      size.x * 0.08,
-      _eyePaint,
-    );
-
-    canvas.drawCircle(
-      Offset(size.x * 0.77, size.y * 0.35),
-      size.x * 0.04,
-      _pupilPaint,
-    );
-
-    // Tail feathers
-    final tailPath = Path()
-      ..moveTo(size.x * 0.1, size.y * 0.4)
-      ..lineTo(size.x * 0.0, size.y * 0.3)
-      ..lineTo(size.x * 0.15, size.y * 0.45)
-      ..close();
-    canvas.drawPath(tailPath, _wingPaint);
+    // Update sprite based on state
+    switch (newState) {
+      case RobotState.idle:
+        _robotSprite.sprite = _idleRobotSprite;
+        break;
+      case RobotState.jumping:
+        _robotSprite.sprite = _jumpingRobotSprite;
+        break;
+      case RobotState.angry:
+        _robotSprite.sprite = _angryRobotSprite;
+        break;
+      case RobotState.happy:
+        _robotSprite.sprite = _happyRobotSprite;
+        break;
+    }
   }
 
   // Get the bird's collision bounds
@@ -180,40 +198,47 @@ class Bird extends PositionComponent with HasGameRef {
     // Set collision state
     isColliding = true;
 
-    // Fast wing flapping during bounce
-    fastFlapping = true;
+    // Change state to jumping (start of crash sequence)
+    _changeState(RobotState.jumping);
 
-    // Simple bounce animation - just move back a bit and return
+    // Simple bounce animation - move back and return
     add(
       SequenceEffect([
         // Quick bounce back
         MoveByEffect(
           Vector2(-40, 0),
-          EffectController(duration: 0.2, curve: Curves.easeOut),
+          EffectController(duration: 0.3, curve: Curves.easeOut),
         ),
         // Return to position
         MoveByEffect(
           Vector2(20, 0),
-          EffectController(duration: 0.2, curve: Curves.easeIn),
+          EffectController(duration: 0.3, curve: Curves.easeIn),
           onComplete: () {
-            // Reset collision state after animation completes
-            isColliding = false;
-            fastFlapping = false;
+            // State will continue to cycle through the crash flow
+            // based on the timer in update()
           },
         ),
       ]),
     );
 
-    // Simple rotation for visual feedback
+    // Small rotation for visual feedback
     add(
       SequenceEffect([
         RotateEffect.to(
           -0.1,
-          EffectController(duration: 0.2),
+          EffectController(duration: 0.3),
         ),
         RotateEffect.to(
           0.0,
-          EffectController(duration: 0.2),
+          EffectController(duration: 0.3),
+          onComplete: () {
+            // Reset collision state after the full bounce animation
+            Future.delayed(Duration(milliseconds: 1600), () {
+              if (this.isMounted) {
+                isColliding = false;
+              }
+            });
+          },
         ),
       ]),
     );
@@ -232,33 +257,41 @@ class Bird extends PositionComponent with HasGameRef {
     // Set collision state to prevent other interactions
     isColliding = true;
 
-    // Fast wing flapping during flight
-    fastFlapping = true;
+    // Change state to jumping (start of pass sequence)
+    _changeState(RobotState.jumping);
 
     // Store original position to return to later
     final originalPosition = position.clone();
 
-    // Simple passing animation - move to gap and back
+    // Pass animation - move to gap and back
     add(
       SequenceEffect([
         // Move to the gap position
         MoveToEffect(
           Vector2(position.x + 60, targetY),
-          EffectController(duration: 0.3, curve: Curves.easeOut),
+          EffectController(duration: 0.6, curve: Curves.easeOut),
+          onComplete: () {
+            // Change to happy state when reaching the hole
+            _changeState(RobotState.happy);
+          },
         ),
         // Continue past the pipe
         MoveByEffect(
           Vector2(30, 0),
-          EffectController(duration: 0.2),
+          EffectController(duration: 0.4),
         ),
         // Return to original position
         MoveToEffect(
           originalPosition,
-          EffectController(duration: 0.3, curve: Curves.easeOut),
+          EffectController(duration: 0.6, curve: Curves.easeOut),
           onComplete: () {
             // Reset states after animation completes
-            isColliding = false;
-            fastFlapping = false;
+            Future.delayed(Duration(milliseconds: 800), () {
+              if (this.isMounted) {
+                isColliding = false;
+                _changeState(RobotState.idle);
+              }
+            });
           },
         ),
       ]),
@@ -268,22 +301,18 @@ class Bird extends PositionComponent with HasGameRef {
   // Set whether the bird can pass through holes
   void setPassingEnabled(bool enabled) {
     isPassingEnabled = enabled;
+    if (enabled) {
+      _changeState(RobotState.jumping);
+    }
   }
 
   void _cancelOngoingAnimations() {
     // Remove all existing effects
     children.whereType<SequenceEffect>().toList().forEach((effect) {
       remove(effect);
-      print('Removed existing animation');
-    });
-
-    // Also remove any timers for wing flapping
-    children
-        .whereType<TimerComponent>()
-        .where((timer) => timer != children.first)
-        .toList()
-        .forEach((timer) {
-      remove(timer);
     });
   }
 }
+
+// Robot animation states
+enum RobotState { idle, jumping, angry, happy }

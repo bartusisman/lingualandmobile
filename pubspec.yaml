@@ -44,7 +44,7 @@ dependencies:
   record: ^5.0.1
   path_provider: ^2.1.2
   flutter_svg: ^2.0.9
-  lottie: ^2.6.0 
+  lottie: ^2.6.0
   flutter_map: ^4.0.0
   latlong2: ^0.8.1
   http: ^0.13.5
@@ -52,7 +52,6 @@ dependencies:
 
   flutter_tts: ^3.6.3
   speech_to_text: ^7.0.0
-
 
 dev_dependencies:
   flutter_test:
@@ -67,10 +66,9 @@ flutter:
     - assets/images/nature/
     - assets/images/sports/
     - assets/images/vehicles/
-
+    - assets/robot_actions/
 
     - assets/animations/maskot_lottie_animations.json
-    
 
     - assets/geojson/alabama.geojson
     - assets/geojson/alaska.geojson
@@ -122,8 +120,5 @@ flutter:
     - assets/geojson/west_virginia.geojson
     - assets/geojson/wisconsin.geojson
     - assets/geojson/wyoming.geojson
-
-
-
 
   uses-material-design: true
