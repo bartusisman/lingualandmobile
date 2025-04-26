@@ -56,6 +56,13 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
   // Current robot state for test view
   String _currentRobotState = 'idle';
 
+  // Statistics tracking
+  Map<int, int> _wordAttempts = {}; // Track attempts per word
+  Map<int, Duration> _wordDurations = {}; // Track time spent on each word
+  DateTime? _wordStartTime; // Track when user started current word
+  DateTime? _gameStartTime; // Track when game started
+  Duration _totalGameTime = Duration.zero; // Total time spent in game
+
   @override
   void initState() {
     super.initState();
@@ -230,6 +237,10 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
   void _handlePronunciationWithGameScene(bool isCorrect) {
     if (_animationInProgress) return;
 
+    // Track attempts for current word
+    _wordAttempts[_currentWordIndex] =
+        (_wordAttempts[_currentWordIndex] ?? 0) + 1;
+
     setState(() {
       _gameSceneActive = true;
       _animationInProgress = true;
@@ -239,6 +250,12 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
       // Calculate position for jump to align with gap
       final screenHeight = MediaQuery.of(context).size.height * 0.6;
       final gapPosition = screenHeight * 0.5;
+
+      // Record time spent on this word
+      if (_wordStartTime != null) {
+        _wordDurations[_currentWordIndex] =
+            DateTime.now().difference(_wordStartTime!);
+      }
 
       // Start scene scrolling with success jump
       _startGameScene();
@@ -338,6 +355,15 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
       _gameCompleted = false;
       _gameSceneActive = true; // Make obstacles visible at start
       _robotPositionLeft = 50.0; // Initial position
+
+      // Reset statistics
+      _wordAttempts = {};
+      _wordDurations = {};
+      _gameStartTime = DateTime.now();
+      _wordStartTime = DateTime.now();
+
+      // Initialize attempts counter for first word
+      _wordAttempts[0] = 0;
     });
   }
 
@@ -347,7 +373,17 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
         _score += 10;
         if (_currentWordIndex < _wordList.length - 1) {
           _currentWordIndex++;
+
+          // Initialize counter for new word
+          _wordAttempts[_currentWordIndex] = 0;
+
+          // Reset word start time for new word
+          _wordStartTime = DateTime.now();
         } else {
+          // Game completed - calculate total time
+          if (_gameStartTime != null) {
+            _totalGameTime = DateTime.now().difference(_gameStartTime!);
+          }
           _gameCompleted = true;
         }
       });
@@ -1335,75 +1371,315 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
   }
 
   Widget _buildGameCompletedScreen() {
+    // Calculate statistics
+    int totalAttempts =
+        _wordAttempts.values.fold(0, (sum, attempts) => sum + attempts);
+    double avgAttemptsPerWord = totalAttempts / _wordList.length;
+    int maxAttempts = _wordAttempts.values
+        .fold(0, (max, attempts) => attempts > max ? attempts : max);
+    int perfectWords =
+        _wordAttempts.values.where((attempts) => attempts == 1).length;
+    double perfectRate = perfectWords / _wordList.length * 100;
+
+    // Format durations
+    String formatDuration(Duration duration) {
+      return '${duration.inMinutes}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}';
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Game Completed'),
         backgroundColor: Colors.purple,
       ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.celebration,
-              size: 100,
-              color: Colors.amber,
-            ),
-            const SizedBox(height: 24),
-            const Text(
-              'Congratulations!',
-              style: TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'You completed all ${_wordList.length} words',
-              style: const TextStyle(fontSize: 18),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Final Score: $_score',
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: Colors.green,
-              ),
-            ),
-            const SizedBox(height: 32),
-            Row(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                ElevatedButton.icon(
-                  onPressed: _resetGame,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Play Again'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.purple,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 24, vertical: 12),
-                    textStyle: const TextStyle(fontSize: 16),
+                const Icon(
+                  Icons.celebration,
+                  size: 80,
+                  color: Colors.amber,
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Congratulations!',
+                  style: TextStyle(
+                    fontSize: 32,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.purple,
                   ),
                 ),
-                const SizedBox(width: 16),
-                ElevatedButton.icon(
-                  onPressed: _exitGame,
-                  icon: const Icon(Icons.home),
-                  label: const Text('Main Menu'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.grey[300],
-                    foregroundColor: Colors.black87,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 24, vertical: 12),
-                    textStyle: const TextStyle(fontSize: 16),
+                const SizedBox(height: 8),
+                Text(
+                  'You completed all ${_wordList.length} words',
+                  style: const TextStyle(fontSize: 18),
+                ),
+                Text(
+                  'Total time: ${formatDuration(_totalGameTime)}',
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey[600],
+                    fontWeight: FontWeight.w500,
                   ),
+                ),
+
+                // Score card
+                Container(
+                  margin: const EdgeInsets.symmetric(vertical: 24),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.green.shade200),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 10,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'Score Summary',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green,
+                        ),
+                      ),
+                      const Divider(color: Colors.green),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            '$_score',
+                            style: const TextStyle(
+                              fontSize: 42,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.green,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'POINTS',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.green,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Performance statistics
+                      _buildStatisticRow(
+                        'Perfect Pronunciations',
+                        '$perfectWords/${_wordList.length} (${perfectRate.toStringAsFixed(0)}%)',
+                        Icons.record_voice_over,
+                      ),
+                      _buildStatisticRow(
+                        'Average Attempts',
+                        avgAttemptsPerWord.toStringAsFixed(1),
+                        Icons.repeat,
+                      ),
+                      _buildStatisticRow(
+                        'Most Challenging Word',
+                        _findMostChallengingWord(),
+                        Icons.priority_high,
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Word-by-word breakdown
+                Container(
+                  margin: const EdgeInsets.only(bottom: 24),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.grey.shade200),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 10,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.purple.shade50,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(16),
+                          ),
+                        ),
+                        child: const Text(
+                          'Word-by-Word Performance',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.purple,
+                          ),
+                        ),
+                      ),
+                      ListView.separated(
+                        physics: const NeverScrollableScrollPhysics(),
+                        shrinkWrap: true,
+                        itemCount: _wordList.length,
+                        separatorBuilder: (context, index) => Divider(
+                          height: 1,
+                          color: Colors.grey.shade200,
+                        ),
+                        itemBuilder: (context, index) {
+                          int attempts = _wordAttempts[index] ?? 0;
+                          Duration duration =
+                              _wordDurations[index] ?? Duration.zero;
+                          bool isPerfect = attempts == 1;
+
+                          return ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: isPerfect
+                                  ? Colors.green
+                                  : (attempts <= 3
+                                      ? Colors.orange
+                                      : Colors.red),
+                              child: Text(
+                                '${index + 1}',
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                            ),
+                            title: Text(
+                              _wordList[index],
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: Text(
+                                '${attempts} attempt${attempts != 1 ? 's' : ''}'),
+                            trailing: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  formatDuration(duration),
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Icon(
+                                  isPerfect
+                                      ? Icons.check_circle
+                                      : Icons.info_outline,
+                                  color:
+                                      isPerfect ? Colors.green : Colors.orange,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Action buttons
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ElevatedButton.icon(
+                      onPressed: _resetGame,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Play Again'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.purple,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 24, vertical: 12),
+                        textStyle: const TextStyle(fontSize: 16),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    ElevatedButton.icon(
+                      onPressed: _exitGame,
+                      icon: const Icon(Icons.home),
+                      label: const Text('Main Menu'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.grey[300],
+                        foregroundColor: Colors.black87,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 24, vertical: 12),
+                        textStyle: const TextStyle(fontSize: 16),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
+      ),
+    );
+  }
+
+  // Find the word that took the most attempts
+  String _findMostChallengingWord() {
+    if (_wordAttempts.isEmpty) return "None";
+
+    int maxAttempts = 0;
+    int challengingWordIndex = 0;
+
+    _wordAttempts.forEach((index, attempts) {
+      if (attempts > maxAttempts) {
+        maxAttempts = attempts;
+        challengingWordIndex = index;
+      }
+    });
+
+    if (challengingWordIndex < _wordList.length) {
+      return "${_wordList[challengingWordIndex]} ($maxAttempts attempts)";
+    } else {
+      return "None";
+    }
+  }
+
+  // Helper to build statistic row
+  Widget _buildStatisticRow(String label, String value, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Row(
+        children: [
+          Icon(icon, color: Colors.purple, size: 20),
+          const SizedBox(width: 12),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 16,
+              color: Colors.grey[800],
+            ),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: Colors.purple,
+            ),
+          ),
+        ],
       ),
     );
   }
