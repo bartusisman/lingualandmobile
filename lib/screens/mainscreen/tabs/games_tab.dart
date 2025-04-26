@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../games/pronounciation_game/flappy_game_onboard_screen.dart';
+import '../games/pronounciation_game/voice_game.dart';
 import '../games/image_word_tab.dart';
 
 class GamesTab extends StatelessWidget {
@@ -34,10 +34,9 @@ class GamesTab extends StatelessWidget {
                     Icons.mic,
                     Colors.blue,
                     () {
-                      Navigator.push(
-                        context,
+                      Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (context) => const FlappyGameOnboardScreen(),
+                          builder: (context) => const VoiceGame(),
                         ),
                       );
                     },
