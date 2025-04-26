@@ -3,7 +3,7 @@ import '../../../components/game_preview_card.dart';
 import "../../quizscreen/quiz_question_screen.dart";
 import '../games/hangman_game/hangman_game_screen.dart';
 import '../games/hangman_game/hangman_word_preview.dart';
-import '../games/pronounciation_game/flappy_game_onboard_screen.dart';
+import '../games/pronounciation_game/voice_game.dart';
 
 class SelfLearningTab extends StatelessWidget {
   const SelfLearningTab({Key? key}) : super(key: key);
@@ -47,18 +47,18 @@ class SelfLearningTab extends StatelessWidget {
                 ),
               ),
 
-              // Flappy Word game
+              // Voice Pronunciation game
               GamePreviewCard(
-                title: 'Flappy Word',
+                title: 'Voice Pronunciation',
                 description:
-                'Interactive flappy bird game where you navigate through obstacles by pronouncing words correctly.',
+                    'Interactive game where you improve your speaking skills by correctly pronouncing words.',
                 iconData: Icons.mic,
                 color: Colors.deepPurple,
                 onTap: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const FlappyGameOnboardScreen(),
+                      builder: (context) => const VoiceGame(),
                     ),
                   );
                 },
@@ -68,7 +68,7 @@ class SelfLearningTab extends StatelessWidget {
               GamePreviewCard(
                 title: 'Quiz Wizard',
                 description:
-                'An english quiz for your current module with which you can gain points to level up.',
+                    'An english quiz for your current module with which you can gain points to level up.',
                 iconData: Icons.question_mark,
                 color: Colors.deepOrange,
                 onTap: () {
@@ -85,15 +85,14 @@ class SelfLearningTab extends StatelessWidget {
               GamePreviewCard(
                 title: 'Hangman Game',
                 description:
-                'Classic hanging game designed to expand your vocabulary and spelling skills through challenge and fun.',
+                    'Classic hanging game designed to expand your vocabulary and spelling skills through challenge and fun.',
                 iconData: Icons.sentiment_very_dissatisfied,
                 color: Colors.teal,
                 onTap: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) =>
-                      const HangmanWordPreviewScreen(),
+                      builder: (context) => const HangmanWordPreviewScreen(),
                     ),
                   );
                 },
@@ -106,5 +105,4 @@ class SelfLearningTab extends StatelessWidget {
       ),
     );
   }
-
 }
