@@ -141,64 +141,64 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
 
   Future<void> _handleMicTap() async {
     if (_isRecognizing) return;
-
-    setState(() {
-      _isRecognizing = true;
-    });
-
+    setState(() => _isRecognizing = true);
     _buttonAnimController.forward(from: 0);
 
-    // Show listening indicator
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Listening...'),
-        duration: Duration(seconds: 1),
-      ),
+      const SnackBar(content: Text('Listening...'), duration: Duration(seconds: 1)),
     );
 
     try {
-      String currentWord = "error";
-      if (_currentHoleIndex < widget.wordList.length) {
-        currentWord = widget.wordList[_currentHoleIndex];
-      } else if (widget.wordList.isNotEmpty) {
-        currentWord = widget.wordList.last;
-      }
+      final currentWord = widget.wordList.isNotEmpty
+          ? widget.wordList[_currentHoleIndex.clamp(0, widget.wordList.length - 1)]
+          : 'error';
 
       final bool isCorrect = await _gameService.checkPronunciation(currentWord);
 
-      if (mounted) {
-        // Show feedback to the user
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(isCorrect
-                ? 'Good job! Correct pronunciation.'
-                : 'Try again! Incorrect pronunciation.'),
-            backgroundColor: isCorrect ? Colors.green : Colors.red,
-            duration: const Duration(seconds: 1),
-          ),
-        );
+      if (!mounted) return;
 
-        // Only allow passing if correctly pronounced
-        if (isCorrect) {
-          _gameWorld.processCorrectPronunciation();
+      if (isCorrect) {
+        // ✔️ correct: fly through, reset failures
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Good job! Correct pronunciation.'),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 1),
+        ));
+        _resetAttempts();
+        _gameWorld.processCorrectPronunciation();
+      } else {
+        // ❌ incorrect: count failure
+        _failedAttempts++;
+
+        print("number of failed attempts is: " + _failedAttempts);
+
+        if (_failedAttempts >= 3) {
+          // reached the limit → notify & skip
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('That\'s 3 tries. Let\'s move on to the next word!'),
+            backgroundColor: Colors.orange,
+            duration: Duration(seconds: 2),
+          ));
+          print("failures reached 3");
+          _resetAttempts();
+          _gameWorld.processCorrectPronunciation();   // treat as “pass”
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('Try again! Incorrect pronunciation.  ($_failedAttempts/3)'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 1),
+          ));
         }
       }
     } catch (e) {
-      print('Error checking pronunciation: $e');
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Error: $e'),
+          backgroundColor: Colors.red,
+        ));
       }
     } finally {
-      if (mounted) {
-        setState(() {
-          _isRecognizing = false;
-        });
-      }
+      if (mounted) setState(() => _isRecognizing = false);
     }
   }
 
