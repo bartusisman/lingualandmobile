@@ -68,7 +68,7 @@ class SelfLearningTab extends StatelessWidget {
               GamePreviewCard(
                 title: 'Quiz Wizard',
                 description:
-                    'An english quiz for your current module with which you can gain points to level up.',
+                'An english quiz for your current module with which you can gain points to level up.',
                 iconData: Icons.question_mark,
                 color: Colors.deepOrange,
                 onTap: () {
@@ -85,7 +85,7 @@ class SelfLearningTab extends StatelessWidget {
               GamePreviewCard(
                 title: 'Hangman Game',
                 description:
-                    'Classic hanging game designed to expand your vocabulary and spelling skills through challenge and fun.',
+                'Classic hanging game designed to expand your vocabulary and spelling skills through challenge and fun.',
                 iconData: Icons.sentiment_very_dissatisfied,
                 color: Colors.teal,
                 onTap: () {
