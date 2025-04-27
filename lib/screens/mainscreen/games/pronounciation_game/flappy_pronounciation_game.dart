@@ -170,7 +170,7 @@ class _FlappyPronunciationGameState extends State<FlappyPronunciationGame>
         // ❌ incorrect: count failure
         _failedAttempts++;
 
-        print("number of failed attempts is: " + _failedAttempts);
+
 
         if (_failedAttempts >= 3) {
           // reached the limit → notify & skip

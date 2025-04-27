@@ -242,7 +242,7 @@ class _QuizQuestionScreenState extends State<QuizQuestionScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 12.0),
                 child: SizedBox(
                   height: 150,
-                  width: 150,
+                  width: 250,
                   child: Image.network(
                     _currentQuestion!.imageUrl,
                     fit: BoxFit.contain,
