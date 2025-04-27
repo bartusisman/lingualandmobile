@@ -123,8 +123,9 @@ class _ModuleScreenState extends State<ModuleScreen> {
       final isFlappyDone = data["is_current_module_flappy_completed"] ?? false;
 
       final allPracticesDone = isQuizDone && isHangmanPlayed && isFlappyDone;
-
-      if (allPracticesDone && allWordsLearned) {
+      print("checking wheter all practices are done");
+      if (allPracticesDone) {
+        print("all practices are done !!!");
         await _resetModuleProgress();
         await _completeModule();
       }

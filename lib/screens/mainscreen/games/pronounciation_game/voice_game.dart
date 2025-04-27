@@ -47,6 +47,8 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
   final double _jumpHeight = 155.0; // Increased jump height by 15px to 155px
   final double _horizontalJumpDistance = 200.0; // Distance to jump horizontally
 
+
+
   Future<List<String>>? _wordsFuture;
   bool _permissionsGranted = false;
   bool _gameStarted = false;
@@ -79,6 +81,28 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
 
     // Initialize scene controller immediately to avoid null issues
     _initSceneController();
+  }
+
+  void _skipToNextWord() {
+    // store how long the learner spent on the current word
+    if (_wordStartTime != null) {
+      _wordDurations[_currentWordIndex] =
+          DateTime.now().difference(_wordStartTime!);
+    }
+
+    setState(() {
+      if (_currentWordIndex < _wordList.length - 1) {
+        _currentWordIndex++;                 // go to next word
+        _wordAttempts[_currentWordIndex] = 0; // restart attempt counter
+        _wordStartTime = DateTime.now();      // restart timer
+      } else {
+        // all words done → finish the game
+        if (_gameStartTime != null) {
+          _totalGameTime = DateTime.now().difference(_gameStartTime!);
+        }
+        _gameCompleted = true;
+      }
+    });
   }
 
   // Initialize scene controller
@@ -306,24 +330,39 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
       });
     } else {
       // Show game scene for fail jump
+      // A -- track the new failure  ------------------------------
+      final attempts = _wordAttempts[_currentWordIndex]!; // value was incremented at the top
+
+      // B -- give the learner three chances, then move on --------
+      if (attempts >= 5) {
+        // brief feedback
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Nice try! Let’s practise the next word.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+
+        _skipToNextWord();   // ← advance without points
+        _resetGameScene();   // reset the visuals
+        return;              // quit the rest of the fail-animation code
+      }
+
+      // C -- normal “failed-but-still-have-chances” animation ----
       setState(() {
         _gameSceneActive = true;
       });
 
-      // Configure failed jump (shorter)
       gameRobotController.configureJump(
-          height: _jumpHeight * 0.7, // Lower height for failed jump
-          horizontalDistance: _horizontalJumpDistance * 0.5, // Don't go as far
+          height: _jumpHeight * 0.7,
+          horizontalDistance: _horizontalJumpDistance * 0.5,
           duration: const Duration(milliseconds: 800));
 
       gameRobotController.jumpFailAnimation();
 
-      // Reset scene after a delay
       Future.delayed(const Duration(milliseconds: 2500), () {
         _resetGameScene();
-        setState(() {
-          _animationInProgress = false;
-        });
+        setState(() => _animationInProgress = false);
       });
     }
   }
@@ -872,7 +911,7 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
   Widget _buildOnboardingScreen() {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Voice Pronunciation Game'),
+        title: const Text('Pronunciation'),
         backgroundColor: Colors.purple,
         centerTitle: true,
         actions: [
@@ -1306,7 +1345,7 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
 
               // Word list
               Container(
-                height: 100,
+                height: 140,
                 padding: const EdgeInsets.symmetric(vertical: 8.0),
                 decoration: BoxDecoration(
                   color: Colors.grey[100],
@@ -1360,8 +1399,8 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
                                 children: [
                                   // Word in circle
                                   Container(
-                                    width: 60,
-                                    height: 60,
+                                    width: 80,
+                                    height: 80,
                                     decoration: BoxDecoration(
                                       color: actualIndex == _currentWordIndex
                                           ? Colors.purple
@@ -1662,11 +1701,11 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
                         backgroundColor: Colors.purple,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 24, vertical: 12),
+                            horizontal: 12, vertical: 12),
                         textStyle: const TextStyle(fontSize: 16),
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 5),
                     ElevatedButton.icon(
                       onPressed: _exitGame,
                       icon: const Icon(Icons.home),
@@ -1675,7 +1714,7 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
                         backgroundColor: Colors.grey[300],
                         foregroundColor: Colors.black87,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 24, vertical: 12),
+                            horizontal: 20, vertical: 12),
                         textStyle: const TextStyle(fontSize: 16),
                       ),
                     ),
