@@ -47,8 +47,6 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
   final double _jumpHeight = 155.0; // Increased jump height by 15px to 155px
   final double _horizontalJumpDistance = 200.0; // Distance to jump horizontally
 
-
-
   Future<List<String>>? _wordsFuture;
   bool _permissionsGranted = false;
   bool _gameStarted = false;
@@ -92,9 +90,9 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
 
     setState(() {
       if (_currentWordIndex < _wordList.length - 1) {
-        _currentWordIndex++;                 // go to next word
+        _currentWordIndex++; // go to next word
         _wordAttempts[_currentWordIndex] = 0; // restart attempt counter
-        _wordStartTime = DateTime.now();      // restart timer
+        _wordStartTime = DateTime.now(); // restart timer
       } else {
         // all words done → finish the game
         if (_gameStartTime != null) {
@@ -331,24 +329,25 @@ class _VoiceGameState extends State<VoiceGame> with TickerProviderStateMixin {
     } else {
       // Show game scene for fail jump
       // A -- track the new failure  ------------------------------
-      final attempts = _wordAttempts[_currentWordIndex]!; // value was incremented at the top
+      final attempts =
+          _wordAttempts[_currentWordIndex]!; // value was incremented at the top
 
       // B -- give the learner three chances, then move on --------
       if (attempts >= 5) {
         // brief feedback
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Nice try! Let’s practise the next word.'),
+            content: Text("Nice try! Let's practise the next word."),
             duration: Duration(seconds: 2),
           ),
         );
 
-        _skipToNextWord();   // ← advance without points
-        _resetGameScene();   // reset the visuals
-        return;              // quit the rest of the fail-animation code
+        _skipToNextWord(); // ← advance without points
+        _resetGameScene(); // reset the visuals
+        return; // quit the rest of the fail-animation code
       }
 
-      // C -- normal “failed-but-still-have-chances” animation ----
+      // C -- normal "failed-but-still-have-chances" animation ----
       setState(() {
         _gameSceneActive = true;
       });

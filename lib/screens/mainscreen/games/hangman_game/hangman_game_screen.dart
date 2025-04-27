@@ -11,10 +11,12 @@ import 'hangman_summary_screen.dart';
 
 class HangmanGameScreen extends StatefulWidget {
   final List<String> wordList; // Mandatory word list from preview screen
+  final Map<String, String> wordImageMap; // Map of words to image URLs
 
   const HangmanGameScreen({
     super.key,
     required this.wordList, // Add constructor parameter
+    required this.wordImageMap, // Add image map parameter
   });
 
   @override
@@ -27,10 +29,12 @@ class _HangmanGameScreenState extends State<HangmanGameScreen> {
 
   // Use the passed word list directly
   late List<String> _currentWordList;
+  late Map<String, String> _wordImageMap;
   Set<int> _playedIndices = {};
   List<Map<String, dynamic>> _sessionResults = [];
 
   late String _wordToGuess = '';
+  String? _currentWordImageUrl;
   Set<String> _guessedLetters = {};
   int _incorrectGuesses = 0;
   int _mistakesThisWord = 0;
@@ -43,7 +47,8 @@ class _HangmanGameScreenState extends State<HangmanGameScreen> {
   @override
   void initState() {
     super.initState();
-    // Initialize directly with the passed list
+    // Initialize directly with the passed list and image map
+    _wordImageMap = widget.wordImageMap;
     _initializeSessionWithWords(widget.wordList);
   }
 
@@ -111,6 +116,7 @@ class _HangmanGameScreenState extends State<HangmanGameScreen> {
 
     setState(() {
       _wordToGuess = _currentWordList[nextIndex];
+      _currentWordImageUrl = _wordImageMap[_wordToGuess];
       _guessedLetters = {};
       _incorrectGuesses = 0;
       _mistakesThisWord = 0;
@@ -236,13 +242,61 @@ class _HangmanGameScreenState extends State<HangmanGameScreen> {
                 ),
                 const SizedBox(height: 10),
 
-                // Make the figure adapt to screen height
-                LayoutBuilder(
-                  builder: (ctx, constraints) => HangmanFigure(
-                    incorrectGuesses: _incorrectGuesses,
-                    size: min(180.0, constraints.maxHeight * 0.25),
-                  ),
+                // Layout for hangman figure and word image
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Hangman figure
+                    LayoutBuilder(
+                      builder: (ctx, constraints) => HangmanFigure(
+                        incorrectGuesses: _incorrectGuesses,
+                        size: min(150.0, constraints.maxHeight * 0.25),
+                      ),
+                    ),
+
+                    // Word image if available
+                    if (_currentWordImageUrl != null &&
+                        _currentWordImageUrl!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 20.0),
+                        child: Container(
+                          width: 120,
+                          height: 120,
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                                color: Colors.grey.shade300, width: 2),
+                            borderRadius: BorderRadius.circular(10),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(
+                              _currentWordImageUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Container(
+                                color: Colors.grey.shade200,
+                                child: const Center(
+                                  child: Text(
+                                    'Image not available',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(fontSize: 12),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
+
                 const SizedBox(height: 20),
                 HiddenWord(
                   key: ValueKey(_wordToGuess),
@@ -258,8 +312,9 @@ class _HangmanGameScreenState extends State<HangmanGameScreen> {
             Expanded(
               child: Keyboard(
                 key: ValueKey(_wordToGuess + _guessedLetters.toString()),
-                onLetterPressed:
-                (_gameWon || _gameLost || _sessionEnded) ? (_) {} : _handleGuess,
+                onLetterPressed: (_gameWon || _gameLost || _sessionEnded)
+                    ? (_) {}
+                    : _handleGuess,
                 guessedLetters: _guessedLetters,
                 wordToGuess: _wordToGuess,
               ),

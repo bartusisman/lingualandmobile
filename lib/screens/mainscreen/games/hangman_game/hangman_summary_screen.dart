@@ -3,6 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'grid_background_painter.dart'; // Reuse the grid painter
 import 'hangman_game_screen.dart'; // To navigate back for 'Play Again'
 import 'package:http/http.dart' as http;
+import 'hangman_word_preview.dart';
+
 class HangmanSummaryScreen extends StatelessWidget {
   final List<Map<String, dynamic>> sessionResults;
 
@@ -17,13 +19,13 @@ class HangmanSummaryScreen extends StatelessWidget {
       final String? token = prefs.getString('jwt_token');
 
       await http.post(
-        Uri.parse("https://lingualandbackend-development.up.railway.app/auth/set-hangman-played"),
+        Uri.parse(
+            "https://lingualandbackend-development.up.railway.app/auth/set-hangman-played"),
         headers: {
           "Content-Type": "application/json",
           "Authorization": "Bearer $token",
         },
       );
-
     } catch (e) {
       print("❌ Sync or fetch error: $e");
     }
@@ -34,7 +36,7 @@ class HangmanSummaryScreen extends StatelessWidget {
     int totalWords = sessionResults.length;
     int correctWords = sessionResults.where((r) => r['guessed'] == true).length;
     int totalMistakes =
-    sessionResults.fold(0, (sum, r) => sum + (r['mistakes'] as int));
+        sessionResults.fold(0, (sum, r) => sum + (r['mistakes'] as int));
 
     // If more than half are correct, call _setHangmanCompleted once after build
     if (correctWords >= (totalWords / 2)) {
@@ -73,7 +75,8 @@ class HangmanSummaryScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         Expanded(
-                          child: _buildStatColumn('Words Played', totalWords.toString()),
+                          child: _buildStatColumn(
+                              'Words Played', totalWords.toString()),
                         ),
                         Expanded(
                           child: _buildStatColumn(
@@ -82,7 +85,8 @@ class HangmanSummaryScreen extends StatelessWidget {
                           ),
                         ),
                         Expanded(
-                          child: _buildStatColumn('Total Mistakes', totalMistakes.toString()),
+                          child: _buildStatColumn(
+                              'Total Mistakes', totalMistakes.toString()),
                         ),
                       ],
                     ),
@@ -152,13 +156,15 @@ class HangmanSummaryScreen extends StatelessWidget {
                         label: const Text('Play Again'),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.green,
-                          padding: const EdgeInsets.symmetric(vertical: 12), // make them taller
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 12), // make them taller
                         ),
                         onPressed: () {
                           Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => const HangmanGameScreen(wordList: []),
+                              builder: (context) =>
+                                  const HangmanWordPreviewScreen(),
                             ),
                           );
                         },
@@ -180,7 +186,6 @@ class HangmanSummaryScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-
               ],
             ),
           ),
@@ -188,7 +193,6 @@ class HangmanSummaryScreen extends StatelessWidget {
       ),
     );
   }
-
 
   Widget _buildStatColumn(String label, String value) {
     return Column(

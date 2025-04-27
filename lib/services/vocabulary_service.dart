@@ -11,11 +11,9 @@ class VocabularyService {
     },
   ));
 
-  // Cache for words fetched via token (key could be token or a user ID if available)
-  // For simplicity, let's assume fetching always gets the *current* words,
-  // so a simple flag or timestamp might be better than caching by module name.
-  // Let's cache the last fetched list and reuse if fetched recently, or clear on demand.
+  // Cache for words fetched via token
   List<String>? _cachedWordList;
+  Map<String, String>? _cachedWordImages; // Map to store word -> image_url
   DateTime? _cacheTimestamp;
   final Duration _cacheDuration =
       const Duration(minutes: 5); // Cache for 5 minutes
@@ -55,13 +53,23 @@ class VocabularyService {
       if (response.statusCode == 200 && response.data is List) {
         List<dynamic> rawData = response.data;
         List<String> words = [];
+        Map<String, String> wordImages = {};
 
         if (rawData.isNotEmpty &&
             rawData.first is Map &&
             rawData.first.containsKey('word')) {
-          words = List<String>.from(
-              rawData.map((item) => item['word'].toString().toUpperCase()));
+          // New response format with word and image_url
+          for (var item in rawData) {
+            final word = item['word'].toString().toUpperCase();
+            words.add(word);
+
+            // Store the image URL if available
+            if (item.containsKey('image_url') && item['image_url'] != null) {
+              wordImages[word] = item['image_url'].toString();
+            }
+          }
         } else {
+          // Legacy format (just strings)
           words = List<String>.from(
               rawData.map((item) => item.toString().toUpperCase()));
         }
@@ -70,6 +78,7 @@ class VocabularyService {
           print(
               "Warning: Fetched 0 words for current user module from $endpoint.");
           _cachedWordList = []; // Cache empty list
+          _cachedWordImages = {};
           _cacheTimestamp = DateTime.now();
           return [];
         }
@@ -77,18 +86,21 @@ class VocabularyService {
         print(
             "Successfully fetched ${words.length} words for current user module from $endpoint. Caching.");
         _cachedWordList = words; // Store in cache
+        _cachedWordImages = wordImages;
         _cacheTimestamp = DateTime.now();
         return List<String>.from(words); // Return a copy
       } else if (response.statusCode == 404) {
         print(
             "Error: Endpoint $endpoint not found on backend (404). Check backend routes.");
         _cachedWordList = null; // Don't cache 404s for this generic endpoint
+        _cachedWordImages = null;
         _cacheTimestamp = null;
         return [];
       } else {
         print(
             "Error fetching words via token from $endpoint: Status ${response.statusCode}, Data: ${response.data}");
         _cachedWordList = null; // Clear cache on other errors
+        _cachedWordImages = null;
         _cacheTimestamp = null;
         return [];
       }
@@ -97,6 +109,7 @@ class VocabularyService {
       const endpoint = '/vocabulary/current-module-words';
       print("Exception in getWordsForCurrentUserModule using $endpoint: $e");
       _cachedWordList = null;
+      _cachedWordImages = null;
       _cacheTimestamp = null;
       if (e is DioException) {
         print("DioException Response: ${e.response}");
@@ -105,9 +118,27 @@ class VocabularyService {
     }
   }
 
+  // Get the image URL for a specific word
+  String? getImageUrlForWord(String word) {
+    if (_cachedWordImages == null || !_cachedWordImages!.containsKey(word)) {
+      return null;
+    }
+    return _cachedWordImages![word];
+  }
+
+  // Get the entire word-image map
+  Map<String, String> getWordImageMap() {
+    if (_cachedWordImages == null) {
+      return {};
+    }
+    return Map<String, String>.from(_cachedWordImages!);
+  }
+
+  // Clear the cache
   void clearCache() {
     _cachedWordList = null;
+    _cachedWordImages = null;
     _cacheTimestamp = null;
-    print("Vocabulary cache cleared.");
+    print("VocabularyService cache cleared.");
   }
 }

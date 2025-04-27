@@ -15,6 +15,7 @@ class HangmanWordPreviewScreen extends StatefulWidget {
 class _HangmanWordPreviewScreenState extends State<HangmanWordPreviewScreen> {
   final VocabularyService _vocabularyService = VocabularyService();
   Future<List<String>>? _wordsFuture;
+  Map<String, String> _wordImageMap = {};
 
   @override
   void initState() {
@@ -26,10 +27,22 @@ class _HangmanWordPreviewScreenState extends State<HangmanWordPreviewScreen> {
   Future<List<String>> _fetchWords() async {
     List<String> words =
         await _vocabularyService.getWordsForCurrentUserModule();
+
+    // Get the image map from VocabularyService
+    _wordImageMap = _vocabularyService.getWordImageMap();
+
     if (words.isEmpty) {
       print("Preview Screen: No words from service, using fallback.");
       // Use fallback if service fails or returns empty
       words = fallback_words.getWordList();
+      // Ensure the fallback words have some default image mapping
+      if (words.isNotEmpty && _wordImageMap.isEmpty) {
+        // Create empty image mappings to prevent null errors
+        for (var word in words) {
+          _wordImageMap[word] = '';
+        }
+      }
+
       if (words.isEmpty) {
         // If even fallback is empty, throw error to show in FutureBuilder
         throw Exception("Failed to load any words for the game.");
@@ -117,15 +130,31 @@ class _HangmanWordPreviewScreenState extends State<HangmanWordPreviewScreen> {
               child: ListView.builder(
                 itemCount: words.length,
                 itemBuilder: (context, index) {
+                  final word = words[index];
+                  final imageUrl = _wordImageMap[word];
+
                   return ListTile(
                     leading: CircleAvatar(
                       backgroundColor: Colors.lightBlue.shade100,
                       child: Text('${index + 1}',
                           style: const TextStyle(color: Colors.black54)),
                     ),
-                    title: Text(words[index],
+                    title: Text(word,
                         style: const TextStyle(
                             fontSize: 17, fontWeight: FontWeight.w400)),
+                    trailing: imageUrl != null && imageUrl.isNotEmpty
+                        ? Container(
+                            width: 50,
+                            height: 50,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(8),
+                              image: DecorationImage(
+                                image: NetworkImage(imageUrl),
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                          )
+                        : null,
                   );
                 },
               ),
@@ -140,13 +169,15 @@ class _HangmanWordPreviewScreenState extends State<HangmanWordPreviewScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 15),
                 textStyle: const TextStyle(fontSize: 18)),
             onPressed: () {
-              // Navigate to HangmanGameScreen, passing the fetched words
+              // Navigate to HangmanGameScreen, passing the fetched words and image map
               Navigator.pushReplacement(
                 // Use replacement so back button doesn't return here
                 context,
                 MaterialPageRoute(
-                  builder: (context) =>
-                      HangmanGameScreen(wordList: words), // Pass words
+                  builder: (context) => HangmanGameScreen(
+                    wordList: words,
+                    wordImageMap: _wordImageMap,
+                  ),
                 ),
               );
             },
