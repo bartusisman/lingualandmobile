@@ -3,35 +3,36 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class ChatbotService {
   final Dio _dio = Dio(BaseOptions(
-    baseUrl: 'https://lingualandbackend-development.up.railway.app',
-    followRedirects: true, // Ensures session continuity
+    baseUrl: 'http://127.0.0.1:8080/v1',
     headers: {"Content-Type": "application/json"},
   ));
 
+  final List<Map<String, String>> _messages = [
+    {"role": "system", "content": "You are a helpful assistant."}
+  ];
+
   Future<String?> sendMessage(String message) async {
+    _messages.add({"role": "user", "content": message});
+
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString('jwt_token');
-
-      if (token == null) {
-        return "Error: No authentication token found.";
-      }
-
-      Response response = await _dio.post(
-        '/chat/ask-to-openai',
-        options: Options(headers: {"Authorization": "Bearer $token"}),
-        data: {"prompt": message}, // Only send new message, session stores history
+      final response = await _dio.post(
+        '/chat/completions',
+        data: {
+          "model": "small_model",
+          "messages": _messages,
+          "stream": false,
+        },
       );
 
-      String scoreState = response.data["score_state"] ?? "No response from AI";
+      final reply = response.data["choices"][0]["message"]["content"];
+      _messages.add({"role": "assistant", "content": reply});
 
-      //we can use this score state to notify the user that she gained score or not.
-
-      return response.data['message'] ?? "No response from AI";
+      return reply;
     } catch (e) {
       return "Oops! Something went wrong. Please try again.";
     }
   }
+
 
   Future<void> clearChat() async {
     final prefs = await SharedPreferences.getInstance();
